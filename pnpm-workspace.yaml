@@ -1,0 +1,16 @@
+packages:
+  - '.'
+allowBuilds:
+  esbuild: false
+  sharp: false
+  workerd: false
+minimumReleaseAgeExclude:
+  - '@supabase/auth-js@2.112.2'
+  - '@supabase/functions-js@2.112.2'
+  - '@supabase/postgrest-js@2.112.2'
+  - '@supabase/realtime-js@2.112.2'
+  - '@supabase/storage-js@2.112.2'
+  - '@supabase/supabase-js@2.112.2'
+  - '@cloudflare/unenv-preset@2.16.2'
+  - miniflare@5.20260921.0-alpha
+  - wrangler@4.136.1

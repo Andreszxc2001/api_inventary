@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <title>Gestión de Productos | API Inventario</title>
+
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/img/favicon/favicon-32x32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="../assets/img/favicon/apple-icon-180x180.png">
+  <script src="https://kit.fontawesome.com/3140323153.js" crossorigin="anonymous"></script>
+
+  <link href="../assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+  <link href="../assets/vendor/bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
+  <link href="../assets/vendor/boxicons/css/boxicons.min.css" rel="stylesheet">
+  <link href="../assets/css/app.css" rel="stylesheet">
+</head>
+
+<body data-pagina="productos" data-menu="principal" data-pagina-actual="productos">
+  <main id="main" class="main">
+
+    <div class="pagetitle">
+      <h1 class="fs-3 fs-md-2 fs-lg-1 mb-2">
+        <i class="fa-solid fa-drumstick-bite"></i> Gestión de Productos
+      </h1>
+      <nav>
+        <ol class="breadcrumb">
+          <li class="breadcrumb-item"><a href="../dashboard.html"><i class="fa-solid fa-house"></i></a></li>
+          <li class="breadcrumb-item"><a href="../dashboard.html"><i class="fa-solid fa-boxes-stacked"></i> Inventario</a></li>
+          <li class="breadcrumb-item active"><span><i class="fa-solid fa-drumstick-bite"></i> Productos</span></li>
+        </ol>
+      </nav>
+    </div>
+
+    <div id="alertas"></div>
+
+    <!-- ================= Formulario de registro ================= -->
+    <div class="card rounded-4 mb-4">
+      <div class="card-body">
+        <h5 class="card-title mb-4"><i class="fa-solid fa-plus"></i> Registro de Producto</h5>
+
+        <form id="form-producto" class="needs-validation" novalidate>
+          <div class="row mb-3 g-3">
+            <div class="col-12 col-md-6">
+              <label for="nombre_producto" class="form-label">
+                <i class="fa-solid fa-pen-to-square"></i> Nombre del Producto
+              </label>
+              <input type="text" class="form-control" id="nombre_producto" name="nombre_producto" required>
+              <div class="invalid-feedback">Por favor ingrese el nombre del producto</div>
+            </div>
+
+            <div class="col-12 col-md-6">
+              <label for="categoria" class="form-label">
+                <i class="fa-solid fa-tag"></i> Categoría
+              </label>
+              <select class="form-select" id="categoria" name="categoria" required>
+                <option value="" selected disabled>Seleccione...</option>
+                <option value="Aves">Aves</option>
+                <option value="Bebidas">Bebidas</option>
+                <option value="Complementos">Complementos</option>
+                <option value="Postres">Postres</option>
+              </select>
+              <div class="invalid-feedback">Por favor seleccione la categoría</div>
+            </div>
+
+            <div class="col-12 col-sm-6 col-xl-3">
+              <label for="precio_compra" class="form-label">
+                <i class="fa-solid fa-dollar-sign"></i> Precio de Compra
+              </label>
+              <input type="number" class="form-control" id="precio_compra" name="precio_compra" min="0" step="100" required>
+              <div class="invalid-feedback">Ingrese el precio de compra</div>
+            </div>
+
+            <div class="col-12 col-sm-6 col-xl-3">
+              <label for="precio_venta" class="form-label">
+                <i class="fa-solid fa-tags"></i> Precio de Venta
+              </label>
+              <input type="number" class="form-control" id="precio_venta" name="precio_venta" min="0" step="100" required>
+              <div class="invalid-feedback">Ingrese el precio de venta</div>
+            </div>
+
+            <div class="col-12 col-sm-6 col-xl-3">
+              <label for="stock_minimo" class="form-label">
+                <i class="fa-solid fa-layer-group"></i> Stock Mínimo
+              </label>
+              <input type="number" class="form-control" id="stock_minimo" name="stock_minimo" min="0" value="5">
+            </div>
+
+            <div class="col-12 col-sm-6 col-xl-3">
+              <label for="unidad" class="form-label">
+                <i class="fa-solid fa-balance-scale"></i> Unidad
+              </label>
+              <select class="form-select" id="unidad" name="unidad">
+                <option value="Unidad" selected>Unidad</option>
+                <option value="Kg">Kg</option>
+                <option value="Libra">Libra</option>
+                <option value="Caja">Caja</option>
+              </select>
+            </div>
+
+            <div class="col-12">
+              <label for="descripcion_producto" class="form-label">
+                <i class="fa-solid fa-audio-description"></i> Descripción
+              </label>
+              <textarea class="form-control" id="descripcion_producto" name="descripcion_producto" rows="2"></textarea>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="col-12 d-flex gap-2 justify-content-start">
+              <button type="submit" class="btn btn-primary flex-fill flex-sm-grow-0" id="btn-guardar">
+                <i class="fas fa-save me-2"></i><span class="d-none d-sm-inline">Registrar Producto</span>
+              </button>
+              <button type="reset" class="btn btn-secondary flex-fill flex-sm-grow-0">
+                <i class="fas fa-times me-2"></i><span class="d-none d-sm-inline">Limpiar</span>
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ================= Listado ================= -->
+    <section class="section">
+      <div class="card">
+        <div class="card-body">
+          <div class="row align-items-center mb-3">
+            <div class="col-12 col-md-8">
+              <h5 class="card-title mb-0">
+                <i class="fas fa-box-open me-2"></i> Lista de Productos
+                <small class="text-muted d-block d-sm-inline" id="contador">8 productos registrados</small>
+              </h5>
+            </div>
+            <div class="col-12 col-md-4 mt-2 mt-md-0">
+              <form id="form-buscar" class="d-flex">
+                <div class="input-group">
+                  <input type="search" class="form-control" placeholder="Buscar producto..." id="input-buscar">
+                  <button class="btn btn-primary" type="submit"><i class="fas fa-search"></i></button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="table table-striped table-hover align-middle">
+              <thead>
+                <tr>
+                  <th scope="col"><i class="fas fa-drumstick-bite"></i> <span class="d-none d-sm-inline">Producto</span></th>
+                  <th class="d-none d-md-table-cell" scope="col"><i class="fas fa-tag"></i> Categoría</th>
+                  <th class="d-none d-lg-table-cell" scope="col"><i class="fas fa-dollar-sign"></i> Compra</th>
+                  <th scope="col"><i class="fas fa-tags"></i> <span class="d-none d-sm-inline">Venta</span></th>
+                  <th class="d-none d-xl-table-cell" scope="col"><i class="fas fa-layer-group"></i> Stock</th>
+                  <th scope="col"><i class="fas fa-toggle-on"></i> Estado</th>
+                  <th class="text-center" scope="col"><i class="fas fa-tools"></i> <span class="d-none d-sm-inline">Acciones</span></th>
+                </tr>
+              </thead>
+              <tbody id="tbody-productos">
+                <tr>
+                  <td>
+                    <span class="fw-bold">Pollo Broaster Entero</span>
+                    <small class="d-block text-muted">Pollo entero frito, estilo broaster</small>
+                  </td>
+                  <td class="d-none d-md-table-cell"><span class="badge bg-primary-light text-primary">Aves</span></td>
+                  <td class="d-none d-lg-table-cell text-nowrap">$ 18.000</td>
+                  <td class="fw-semibold text-nowrap">$ 25.000</td>
+                  <td class="d-none d-xl-table-cell text-center">42</td>
+                  <td><span class="badge bg-success"><i class="fas fa-circle-check me-1"></i> Activo</span></td>
+                  <td class="text-center table-actions-nowrap">
+                    <div class="btn-group btn-group-sm" role="group">
+                      <button type="button" class="btn btn-outline-primary" title="Editar"
+                              data-bs-toggle="modal" data-bs-target="#modal-editar"
+                              data-id="1" data-nombre="Pollo Broaster Entero" data-categoria="Aves"
+                              data-precio-compra="18000" data-precio-venta="25000"
+                              data-stock-minimo="5" data-unidad="Unidad"
+                              data-descripcion="Pollo entero frito, estilo broaster">
+                        <i class="fas fa-edit"></i>
+                      </button>
+                      <button type="button" class="btn btn-outline-danger" title="Eliminar"
+                              data-bs-toggle="modal" data-bs-target="#modal-eliminar"
+                              data-id="1" data-nombre="Pollo Broaster Entero">
+                        <i class="fas fa-trash"></i>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="fw-bold">Medio Pollo Broaster</span>
+                    <small class="d-block text-muted">Media pieza con papas</small>
+                  </td>
+                  <td class="d-none d-md-table-cell"><span class="badge bg-primary-light text-primary">Aves</span></td>
+                  <td class="d-none d-lg-table-cell text-nowrap">$ 9.500</td>
+                  <td class="fw-semibold text-nowrap">$ 14.000</td>
+                  <td class="d-none d-xl-table-cell text-center">30</td>
+                  <td><span class="badge bg-success"><i class="fas fa-circle-check me-1"></i> Activo</span></td>
+                  <td class="text-center table-actions-nowrap">
+                    <div class="btn-group btn-group-sm" role="group">
+                      <button type="button" class="btn btn-outline-primary" title="Editar"
+                              data-bs-toggle="modal" data-bs-target="#modal-editar"
+                              data-id="2" data-nombre="Medio Pollo Broaster" data-categoria="Aves"
+                              data-precio-compra="9500" data-precio-venta="14000"
+                              data-stock-minimo="5" data-unidad="Unidad"
+                              data-descripcion="Media pieza con papas">
+                        <i class="fas fa-edit"></i>
+                      </button>
+                      <button type="button" class="btn btn-outline-danger" title="Eliminar"
+                              data-bs-toggle="modal" data-bs-target="#modal-eliminar"
+                              data-id="2" data-nombre="Medio Pollo Broaster">
+                        <i class="fas fa-trash"></i>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="fw-bold">Cuarto de Pollo</span>
+                    <small class="d-block text-muted">Cuarto de pollo frito</small>
+                  </td>
+                  <td class="d-none d-md-table-cell"><span class="badge bg-primary-light text-primary">Aves</span></td>
+                  <td class="d-none d-lg-table-cell text-nowrap">$ 5.000</td>
+                  <td class="fw-semibold text-nowrap">$ 8.000</td>
+                  <td class="d-none d-xl-table-cell text-center">18</td>
+                  <td><span class="badge bg-success"><i class="fas fa-circle-check me-1"></i> Activo</span></td>
+                  <td class="text-center table-actions-nowrap">
+                    <div class="btn-group btn-group-sm" role="group">
+                      <button type="button" class="btn btn-outline-primary" title="Editar"
+                              data-bs-toggle="modal" data-bs-target="#modal-editar"
+                              data-id="3" data-nombre="Cuarto de Pollo" data-categoria="Aves"
+                              data-precio-compra="5000" data-precio-venta="8000"
+                              data-stock-minimo="5" data-unidad="Unidad"
+                              data-descripcion="Cuarto de pollo frito">
+                        <i class="fas fa-edit"></i>
+                      </button>
+                      <button type="button" class="btn btn-outline-danger" title="Eliminar"
+                              data-bs-toggle="modal" data-bs-target="#modal-eliminar"
+                              data-id="3" data-nombre="Cuarto de Pollo">
+                        <i class="fas fa-trash"></i>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="fw-bold">Papas Fritas</span>
+                    <small class="d-block text-muted">Porción individual</small>
+                  </td>
+                  <td class="d-none d-md-table-cell"><span class="badge bg-primary-light text-primary">Complementos</span></td>
+                  <td class="d-none d-lg-table-cell text-nowrap">$ 2.500</td>
+                  <td class="fw-semibold text-nowrap">$ 5.000</td>
+                  <td class="d-none d-xl-table-cell text-center">60</td>
+                  <td><span class="badge bg-success"><i class="fas fa-circle-check me-1"></i> Activo</span></td>
+                  <td class="text-center table-actions-nowrap">
+                    <div class="btn-group btn-group-sm" role="group">
+                      <button type="button" class="btn btn-outline-primary" title="Editar"
+                              data-bs-toggle="modal" data-bs-target="#modal-editar"
+                              data-id="4" data-nombre="Papas Fritas" data-categoria="Complementos"
+                              data-precio-compra="2500" data-precio-venta="5000"
+                              data-stock-minimo="10" data-unidad="Unidad"
+                              data-descripcion="Porción individual">
+                        <i class="fas fa-edit"></i>
+                      </button>
+                      <button type="button" class="btn btn-outline-danger" title="Eliminar"
+                              data-bs-toggle="modal" data-bs-target="#modal-eliminar"
+                              data-id="4" data-nombre="Papas Fritas">
+                        <i class="fas fa-trash"></i>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="fw-bold">Gaseosa 400ml</span>
+                    <small class="d-block text-muted">Botella personal</small>
+                  </td>
+                  <td class="d-none d-md-table-cell"><span class="badge bg-primary-light text-primary">Bebidas</span></td>
+                  <td class="d-none d-lg-table-cell text-nowrap">$ 2.000</td>
+                  <td class="fw-semibold text-nowrap">$ 3.500</td>
+                  <td class="d-none d-xl-table-cell text-center">72</td>
+                  <td><span class="badge bg-success"><i class="fas fa-circle-check me-1"></i> Activo</span></td>
+                  <td class="text-center table-actions-nowrap">
+                    <div class="btn-group btn-group-sm" role="group">
+                      <button type="button" class="btn btn-outline-primary" title="Editar"
+                              data-bs-toggle="modal" data-bs-target="#modal-editar"
+                              data-id="5" data-nombre="Gaseosa 400ml" data-categoria="Bebidas"
+                              data-precio-compra="2000" data-precio-venta="3500"
+                              data-stock-minimo="12" data-unidad="Unidad"
+                              data-descripcion="Botella personal">
+                        <i class="fas fa-edit"></i>
+                      </button>
+                      <button type="button" class="btn btn-outline-danger" title="Eliminar"
+                              data-bs-toggle="modal" data-bs-target="#modal-eliminar"
+                              data-id="5" data-nombre="Gaseosa 400ml">
+                        <i class="fas fa-trash"></i>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="fw-bold">Jugo Natural 500ml</span>
+                    <small class="d-block text-muted">Jugo de naranja o maracuyá</small>
+                  </td>
+                  <td class="d-none d-md-table-cell"><span class="badge bg-primary-light text-primary">Bebidas</span></td>
+                  <td class="d-none d-lg-table-cell text-nowrap">$ 3.000</td>
+                  <td class="fw-semibold text-nowrap">$ 5.500</td>
+                  <td class="d-none d-xl-table-cell text-center">20</td>
+                  <td><span class="badge bg-success"><i class="fas fa-circle-check me-1"></i> Activo</span></td>
+                  <td class="text-center table-actions-nowrap">
+                    <div class="btn-group btn-group-sm" role="group">
+                      <button type="button" class="btn btn-outline-primary" title="Editar"
+                              data-bs-toggle="modal" data-bs-target="#modal-editar"
+                              data-id="6" data-nombre="Jugo Natural 500ml" data-categoria="Bebidas"
+                              data-precio-compra="3000" data-precio-venta="5500"
+                              data-stock-minimo="8" data-unidad="Unidad"
+                              data-descripcion="Jugo de naranja o maracuyá">
+                        <i class="fas fa-edit"></i>
+                      </button>
+                      <button type="button" class="btn btn-outline-danger" title="Eliminar"
+                              data-bs-toggle="modal" data-bs-target="#modal-eliminar"
+                              data-id="6" data-nombre="Jugo Natural 500ml">
+                        <i class="fas fa-trash"></i>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="fw-bold">Postre de Coco</span>
+                    <small class="d-block text-muted">Postre casero individual</small>
+                  </td>
+                  <td class="d-none d-md-table-cell"><span class="badge bg-primary-light text-primary">Postres</span></td>
+                  <td class="d-none d-lg-table-cell text-nowrap">$ 3.500</td>
+                  <td class="fw-semibold text-nowrap">$ 6.000</td>
+                  <td class="d-none d-xl-table-cell text-center">6</td>
+                  <td><span class="badge bg-warning text-dark"><i class="fas fa-triangle-exclamation me-1"></i> Stock bajo</span></td>
+                  <td class="text-center table-actions-nowrap">
+                    <div class="btn-group btn-group-sm" role="group">
+                      <button type="button" class="btn btn-outline-primary" title="Editar"
+                              data-bs-toggle="modal" data-bs-target="#modal-editar"
+                              data-id="7" data-nombre="Postre de Coco" data-categoria="Postres"
+                              data-precio-compra="3500" data-precio-venta="6000"
+                              data-stock-minimo="8" data-unidad="Unidad"
+                              data-descripcion="Postre casero individual">
+                        <i class="fas fa-edit"></i>
+                      </button>
+                      <button type="button" class="btn btn-outline-danger" title="Eliminar"
+                              data-bs-toggle="modal" data-bs-target="#modal-eliminar"
+                              data-id="7" data-nombre="Postre de Coco">
+                        <i class="fas fa-trash"></i>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="fw-bold">Ensalada Coleslaw</span>
+                    <small class="d-block text-muted">Porción de ensalada de repollo</small>
+                  </td>
+                  <td class="d-none d-md-table-cell"><span class="badge bg-primary-light text-primary">Complementos</span></td>
+                  <td class="d-none d-lg-table-cell text-nowrap">$ 2.000</td>
+                  <td class="fw-semibold text-nowrap">$ 4.000</td>
+                  <td class="d-none d-xl-table-cell text-center">0</td>
+                  <td><span class="badge bg-danger"><i class="fas fa-circle-xmark me-1"></i> Agotado</span></td>
+                  <td class="text-center table-actions-nowrap">
+                    <div class="btn-group btn-group-sm" role="group">
+                      <button type="button" class="btn btn-outline-primary" title="Editar"
+                              data-bs-toggle="modal" data-bs-target="#modal-editar"
+                              data-id="8" data-nombre="Ensalada Coleslaw" data-categoria="Complementos"
+                              data-precio-compra="2000" data-precio-venta="4000"
+                              data-stock-minimo="5" data-unidad="Unidad"
+                              data-descripcion="Porción de ensalada de repollo">
+                        <i class="fas fa-edit"></i>
+                      </button>
+                      <button type="button" class="btn btn-outline-danger" title="Eliminar"
+                              data-bs-toggle="modal" data-bs-target="#modal-eliminar"
+                              data-id="8" data-nombre="Ensalada Coleslaw">
+                        <i class="fas fa-trash"></i>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ================= Modal editar ================= -->
+  <div class="modal fade" id="modal-editar" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content rounded-4">
+        <div class="modal-header bg-primary text-white">
+          <h5 class="modal-title"><i class="fas fa-edit me-2"></i>Editar Producto</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <form id="form-editar">
+          <div class="modal-body">
+            <input type="hidden" name="id_producto">
+            <div class="mb-3">
+              <label class="form-label">Nombre del Producto</label>
+              <input type="text" class="form-control" name="nombre_producto" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Categoría</label>
+              <select class="form-select" name="categoria">
+                <option value="Aves">Aves</option>
+                <option value="Bebidas">Bebidas</option>
+                <option value="Complementos">Complementos</option>
+                <option value="Postres">Postres</option>
+              </select>
+            </div>
+            <div class="row g-3 mb-3">
+              <div class="col-6">
+                <label class="form-label">Precio de Compra</label>
+                <input type="number" class="form-control" name="precio_compra" min="0" step="100">
+              </div>
+              <div class="col-6">
+                <label class="form-label">Precio de Venta</label>
+                <input type="number" class="form-control" name="precio_venta" min="0" step="100">
+              </div>
+            </div>
+            <div class="row g-3">
+              <div class="col-6">
+                <label class="form-label">Stock Mínimo</label>
+                <input type="number" class="form-control" name="stock_minimo" min="0">
+              </div>
+              <div class="col-6">
+                <label class="form-label">Unidad</label>
+                <select class="form-select" name="unidad">
+                  <option value="Unidad">Unidad</option>
+                  <option value="Kg">Kg</option>
+                  <option value="Libra">Libra</option>
+                  <option value="Caja">Caja</option>
+                </select>
+              </div>
+            </div>
+            <div class="mb-0 mt-3">
+              <label class="form-label">Descripción</label>
+              <textarea class="form-control" name="descripcion" rows="2"></textarea>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary flex-fill me-2" data-bs-dismiss="modal">
+              <i class="fas fa-times me-2"></i> Cancelar
+            </button>
+            <button type="submit" class="btn btn-primary flex-fill">
+              <i class="fas fa-save me-2"></i> Guardar cambios
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= Modal eliminar ================= -->
+  <div class="modal fade" id="modal-eliminar" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+      <div class="modal-content rounded-4">
+        <div class="modal-header bg-danger text-white">
+          <h5 class="modal-title"><i class="fas fa-trash me-2"></i>Eliminar Producto</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <form id="form-eliminar">
+          <div class="modal-body text-center">
+            <input type="hidden" name="id_producto">
+            <p class="mb-0">¿Eliminar el producto <strong id="nombre-a-eliminar"></strong>?</p>
+            <p class="text-muted small mb-0 mt-2">Se marca como eliminado, no se borra de la base.</p>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary flex-fill me-2" data-bs-dismiss="modal">Cancelar</button>
+            <button type="submit" class="btn btn-danger flex-fill">
+              <i class="fas fa-trash me-2"></i> Eliminar
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script src="../assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="../assets/js/config.js"></script>
+  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/layout.js"></script>
+  <script src="../assets/js/app.js"></script>
+  <script src="../assets/js/pages/productos.js"></script>
+  <script>Layout.init();</script>
+</body>
+</html>

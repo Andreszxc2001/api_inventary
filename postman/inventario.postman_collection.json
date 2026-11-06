@@ -1,0 +1,1179 @@
+{
+  "info": {
+    "name": "API Inventario",
+    "description": "Collection para probar todos los modulos del sistema. Cada modulo trae crear/editar/eliminar/buscar/listar listos. Edita las variables postman (baseUrl, apiKey, email, password) en la pestana Variables de la coleccion.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8787",
+      "type": "string"
+    },
+    {
+      "key": "apiKey",
+      "value": "PON_AQUI_TU_API_KEY",
+      "type": "string"
+    },
+    {
+      "key": "email",
+      "value": "tu@correo.com",
+      "type": "string"
+    },
+    {
+      "key": "password",
+      "value": "tu_password",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Autenticacion",
+      "item": [
+        {
+          "name": "Login (obtiene token)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"email\": \"{{email}}\",\n    \"password\": \"{{password}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "login"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const body = pm.response.json();",
+                  "if (body.success && body.token) {",
+                  "    pm.collectionVariables.set('token', body.token);",
+                  "    console.log('Token guardado');",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Usuario autenticado (me)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/me",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "me"]
+            }
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/logout",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "logout"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Usuarios",
+      "item": [
+        {
+          "name": "Crear usuario (login + perfil)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"action\": \"crear\",\n    \"nombre\": \"Juan\",\n    \"apellido\": \"Perez\",\n    \"id_rol\": 1,\n    \"tipo_documento\": \"DNI\",\n    \"n_documento\": \"12345678\",\n    \"n_telefono\": \"999888777\",\n    \"whatsapp\": \"999888777\",\n    \"email\": \"juan@correo.com\",\n    \"password\": \"Clave123!\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/usuarios",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "usuarios"]
+            }
+          }
+        },
+        {
+          "name": "Editar usuario (cambia email/password si se envian)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"action\": \"editar\",\n    \"id_usuario\": 1,\n    \"nombre\": \"Juan Carlos\",\n    \"apellido\": \"Perez\",\n    \"id_rol\": 1,\n    \"n_telefono\": \"999888777\",\n    \"email\": \"juan@correo.com\",\n    \"password\": \"NuevaClave123!\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/usuarios",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "usuarios"]
+            }
+          }
+        },
+        {
+          "name": "Eliminar usuario (baja logica)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"action\": \"eliminar\",\n    \"id_usuario\": 1\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/usuarios",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "usuarios"]
+            }
+          }
+        },
+        {
+          "name": "Buscar usuario",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/usuarios?action=buscar&termino=juan",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "usuarios"],
+              "query": [
+                {
+                  "key": "action",
+                  "value": "buscar"
+                },
+                {
+                  "key": "termino",
+                  "value": "juan"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Listar usuarios",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/usuarios?action=obtener",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "usuarios"],
+              "query": [
+                {
+                  "key": "action",
+                  "value": "obtener"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Roles",
+      "item": [
+        {
+          "name": "Crear rol",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"action\": \"crear\",\n    \"nombre_rol\": \"Jefe de Inventario\",\n    \"descripcion\": \"Rol para gestionar inventario\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/roles",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "roles"]
+            }
+          }
+        },
+        {
+          "name": "Editar rol",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"action\": \"editar\",\n    \"id_rol\": 1,\n    \"nombre_rol\": \"Jefe de Inventario\",\n    \"descripcion\": \"Rol actualizado\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/roles",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "roles"]
+            }
+          }
+        },
+        {
+          "name": "Eliminar rol (baja logica)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"action\": \"eliminar\",\n    \"id_rol\": 1\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/roles",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "roles"]
+            }
+          }
+        },
+        {
+          "name": "Buscar rol",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/roles?action=buscar&termino=inventario",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "roles"],
+              "query": [
+                {
+                  "key": "action",
+                  "value": "buscar"
+                },
+                {
+                  "key": "termino",
+                  "value": "inventario"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Listar roles",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/roles?action=obtener",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "roles"],
+              "query": [
+                {
+                  "key": "action",
+                  "value": "obtener"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Permisos",
+      "item": [
+        {
+          "name": "Crear permiso",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"action\": \"crear\",\n    \"nombre_permiso\": \"Eliminar existencias\",\n    \"descripcion_permiso\": \"Permite eliminar articulos del inventario\",\n    \"clave\": \"EXISTENCIAS_DELETE\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/permisos",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "permisos"]
+            }
+          }
+        },
+        {
+          "name": "Editar permiso",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"action\": \"editar\",\n    \"id_permiso\": 1,\n    \"nombre_permiso\": \"Eliminar existencias\",\n    \"descripcion_permiso\": \"Permiso actualizado\",\n    \"estado\": \"Activo\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/permisos",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "permisos"]
+            }
+          }
+        },
+        {
+          "name": "Eliminar permiso (baja logica)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"action\": \"eliminar\",\n    \"id_permiso\": 1\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/permisos",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "permisos"]
+            }
+          }
+        },
+        {
+          "name": "Buscar permiso",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/permisos?action=buscar&termino=eliminar",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "permisos"],
+              "query": [
+                {
+                  "key": "action",
+                  "value": "buscar"
+                },
+                {
+                  "key": "termino",
+                  "value": "eliminar"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Listar permisos",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/permisos?action=obtener",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "permisos"],
+              "query": [
+                {
+                  "key": "action",
+                  "value": "obtener"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Modulos",
+      "item": [
+        {
+          "name": "Crear modulo",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"action\": \"crear\",\n    \"nombre_modulo\": \"Existencias\",\n    \"descripcion_modulo\": \"Gestion de existencias\",\n    \"clave\": \"EXISTENCIAS\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/modulos",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "modulos"]
+            }
+          }
+        },
+        {
+          "name": "Editar modulo",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"action\": \"editar\",\n    \"id_modulo\": 1,\n    \"nombre_modulo\": \"Existencias\",\n    \"descripcion_modulo\": \"Modulo actualizado\",\n    \"estado\": \"Activo\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/modulos",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "modulos"]
+            }
+          }
+        },
+        {
+          "name": "Eliminar modulo (baja logica)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"action\": \"eliminar\",\n    \"id_modulo\": 1\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/modulos",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "modulos"]
+            }
+          }
+        },
+        {
+          "name": "Buscar modulo",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/modulos?action=buscar&termino=existencias",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "modulos"],
+              "query": [
+                {
+                  "key": "action",
+                  "value": "buscar"
+                },
+                {
+                  "key": "termino",
+                  "value": "existencias"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Listar modulos",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/modulos?action=obtener",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "modulos"],
+              "query": [
+                {
+                  "key": "action",
+                  "value": "obtener"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Opciones",
+      "item": [
+        {
+          "name": "Crear opcion",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"action\": \"crear\",\n    \"id_modulo\": 1,\n    \"nombre_opcion\": \"Reporte de existencias\",\n    \"descripcion_opcion\": \"Ver reporte de existencias\",\n    \"clave\": \"EXISTENCIAS_REPORTE\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/opciones",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "opciones"]
+            }
+          }
+        },
+        {
+          "name": "Editar opcion",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"action\": \"editar\",\n    \"id_opcion\": 1,\n    \"id_modulo\": 1,\n    \"nombre_opcion\": \"Reporte de existencias\",\n    \"descripcion_opcion\": \"Opcion actualizada\",\n    \"clave\": \"EXISTENCIAS_REPORTE\",\n    \"estado\": \"Activo\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/opciones",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "opciones"]
+            }
+          }
+        },
+        {
+          "name": "Eliminar opcion (baja logica)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"action\": \"eliminar\",\n    \"id_opcion\": 1\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/opciones",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "opciones"]
+            }
+          }
+        },
+        {
+          "name": "Buscar opcion",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/opciones?action=buscar&termino=reporte",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "opciones"],
+              "query": [
+                {
+                  "key": "action",
+                  "value": "buscar"
+                },
+                {
+                  "key": "termino",
+                  "value": "reporte"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Listar opciones (opcional por id_modulo)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/opciones?action=obtener&id_modulo=1",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "opciones"],
+              "query": [
+                {
+                  "key": "action",
+                  "value": "obtener"
+                },
+                {
+                  "key": "id_modulo",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Tokens",
+      "item": [
+        {
+          "name": "Crear token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"action\": \"crear\",\n    \"id_usuario\": 1,\n    \"horas\": 24,\n    \"longitud\": 6\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/tokens",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "tokens"]
+            }
+          }
+        },
+        {
+          "name": "Verificar token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"action\": \"verificar\",\n    \"token\": \"CODG60\",\n    \"id_usuario\": 1\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/tokens",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "tokens"]
+            }
+          }
+        },
+        {
+          "name": "Marcar token como usado",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"action\": \"marcarUsado\",\n    \"id_token\": 1\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/tokens",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "tokens"]
+            }
+          }
+        },
+        {
+          "name": "Eliminar token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"action\": \"eliminar\",\n    \"id_token\": 1\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/tokens",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "tokens"]
+            }
+          }
+        },
+        {
+          "name": "Listar tokens (opcional por id_usuario)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/tokens?action=obtener&id_usuario=1",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "tokens"],
+              "query": [
+                {
+                  "key": "action",
+                  "value": "obtener"
+                },
+                {
+                  "key": "id_usuario",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. RPMO (permisos por rol)",
+      "item": [
+        {
+          "name": "Asignar permisos a un rol (reemplaza todo)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"action\": \"asignar\",\n    \"id_rol\": 1,\n    \"asignaciones\": [\n        {\n            \"id_modulo\": 1,\n            \"id_opcion\": 1,\n            \"id_permiso\": 1\n        },\n        {\n            \"id_modulo\": 2,\n            \"id_opcion\": 3,\n            \"id_permiso\": 2\n        }\n    ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/rpmo",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "rpmo"]
+            }
+          }
+        },
+        {
+          "name": "Eliminar todos los permisos de un rol",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"action\": \"eliminarRol\",\n    \"id_rol\": 1\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/rpmo",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "rpmo"]
+            }
+          }
+        },
+        {
+          "name": "Eliminar una asignacion especifica",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"action\": \"eliminarUno\",\n    \"id_rol\": 1,\n    \"id_modulo\": 1,\n    \"id_opcion\": 1,\n    \"id_permiso\": 1\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/rpmo",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "rpmo"]
+            }
+          }
+        },
+        {
+          "name": "Ver permisos de un rol",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/rpmo?action=buscar&id_rol=1",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "rpmo"],
+              "query": [
+                {
+                  "key": "action",
+                  "value": "buscar"
+                },
+                {
+                  "key": "id_rol",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Listar todas las asignaciones RPMO",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/rpmo?action=obtener",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "rpmo"],
+              "query": [
+                {
+                  "key": "action",
+                  "value": "obtener"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

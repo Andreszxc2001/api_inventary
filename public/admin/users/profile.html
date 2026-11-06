@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <title>Mi Perfil | API Inventario</title>
+
+  <link rel="icon" type="image/png" sizes="32x32" href="../../assets/img/favicon/favicon-32x32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="../../assets/img/favicon/apple-icon-180x180.png">
+  <link rel="manifest" href="../../assets/img/favicon/manifest.json">
+  <script src="https://kit.fontawesome.com/3140323153.js" crossorigin="anonymous"></script>
+
+  <link href="../../assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+  <link href="../../assets/vendor/bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
+  <link href="../../assets/vendor/boxicons/css/boxicons.min.css" rel="stylesheet">
+  <link href="../../assets/css/app.css" rel="stylesheet">
+</head>
+
+<body data-pagina="perfil" data-menu="principal" data-pagina-actual="perfil">
+  <main id="main" class="main">
+
+    <div class="pagetitle">
+      <h1 class="fs-3 fs-md-2 fs-lg-1 mb-2"><i class="fas fa-user-circle"></i> Mi Perfil</h1>
+      <nav>
+        <ol class="breadcrumb">
+          <li class="breadcrumb-item"><a href="../../dashboard.html"><i class="fa-solid fa-house"></i> Inicio</a></li>
+          <li class="breadcrumb-item active"><span><i class="fas fa-user-circle"></i> Perfil</span></li>
+        </ol>
+      </nav>
+    </div>
+
+    <div id="alertas"></div>
+
+    <div class="row g-3">
+
+      <!-- ================= Tarjeta de identidad ================= -->
+      <div class="col-12 col-lg-4">
+        <div class="card rounded-4 h-100">
+          <div class="card-body text-center">
+            <span id="pf-avatar" class="rounded-circle d-inline-flex align-items-center justify-content-center text-white"
+                  style="width:110px;height:110px;background:#095def;font-size:2.6rem;font-weight:700;">?</span>
+            <h5 class="mt-3 mb-1" id="pf-nombre">Cargando...</h5>
+            <p class="text-muted mb-2" id="pf-email">&nbsp;</p>
+            <span class="badge bg-primary-light text-primary" id="pf-rol">&nbsp;</span>
+
+            <hr>
+
+            <div class="d-flex justify-content-center gap-2">
+              <a href="create.html" class="btn btn-sm btn-outline-primary">
+                <i class="fa-solid fa-user-pen me-1"></i> Editar mis datos
+              </a>
+              <a href="edit.html" class="btn btn-sm btn-outline-secondary">
+                <i class="fas fa-users me-1"></i> Gestionar usuarios
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= Datos y permisos ================= -->
+      <div class="col-12 col-lg-8">
+
+        <div class="card rounded-4 mb-3">
+          <div class="card-body">
+            <h5 class="card-title mb-4"><i class="fas fa-id-card"></i> Mis datos</h5>
+            <div class="row g-3" id="pf-datos">
+              <div class="col-12 text-center py-4">
+                <span class="spinner-border spinner-border-sm me-2"></span>Cargando...
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card rounded-4">
+          <div class="card-body">
+            <h5 class="card-title mb-4"><i class="fa-solid fa-shield-halved"></i> Mis permisos</h5>
+            <p class="text-muted small mb-3">
+              Estos son los permisos que tu rol tiene asignados. El Worker los valida en cada
+              petición, así que ocultar un botón aquí es solo por comodidad.
+            </p>
+            <div id="pf-permisos">
+              <span class="spinner-border spinner-border-sm me-2"></span>Cargando...
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+  <script src="../../assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="../../assets/js/config.js"></script>
+  <script src="../../assets/js/api.js"></script>
+  <script src="../../assets/js/layout.js"></script>
+  <script src="../../assets/js/app.js"></script>
+  <script src="../../assets/js/pages/perfil.js"></script>
+  <script>Layout.init();</script>
+</body>
+</html>

@@ -1,0 +1,159 @@
+//**************************************** */
+//SUPABASE
+//**************************************** */
+import { createClient } from "@supabase/supabase-js";
+
+export class Supabase 
+{
+
+    //-----------------------------------//
+    //Constructor
+    //----------------------------------//
+    constructor(env, token = null) 
+    {
+        const options = {};
+
+        //Normalizar URL base (evita "/rest/v1" duplicado)
+        const urlBase = (env.SUPABASE_URL || "").trim().replace(/\/+$/, '').replace(/\/rest\/v1$/, '');
+
+        //Adjuntar el JWT del usuario para que RLS use auth.uid()
+        if (token) 
+        {
+            options.global = {
+                headers: {
+                    Authorization: `Bearer ${token}`
+                }
+            };
+        }
+
+        this.db = createClient(
+            urlBase,
+            env.SUPABASE_KEY,
+            options
+        );
+    }
+
+    //-----------------------------------//
+    //Funcion #1: Insertar
+    //----------------------------------//
+    async insertar(tabla, datos) 
+    {
+        return await this.db
+            .from(tabla)
+            .insert(datos)
+            .select();
+    }
+
+
+    //-----------------------------------//
+    // Función #2: Actualizar
+    //-----------------------------------//
+    async actualizar(tabla, columna, id, datos) 
+    {
+
+      return await this.db
+          .from(tabla)
+          .update(datos)
+          .eq(columna, id)
+          .select();
+   }
+
+
+    //-----------------------------------//
+    // Función #3: Consultar
+    //-----------------------------------//
+    async consultar(tabla, filtros = {}, orden = null, limite = null, columnas = "*") 
+    {
+        //Estructura
+        let query = this.db
+            .from(tabla)
+            .select(columnas);
+
+        // Filtros
+        for (const [columna, valor] of Object.entries(filtros)) 
+        {
+            query = query.eq(columna, valor);
+        }
+
+        // Orden
+        if (orden) 
+        {
+            query = query.order(orden.columna, {
+                ascending: orden.ascendente ?? true
+            });
+        }
+
+        // Límite
+        if (limite) 
+        {
+            query = query.limit(limite);
+        }
+
+        return await query;
+    }
+
+
+    //-----------------------------------//
+    // Función #4: Buscar (ilike)
+    //-----------------------------------//
+    async buscar(tabla, columna, termino, limite = 50)
+    {
+        return await this.db
+            .from(tabla)
+            .select("*")
+            .ilike(columna, `%${termino}%`)
+            .order("fecha_creacion", { ascending: false })
+            .limit(limite);
+    }
+
+    //-----------------------------------//
+    // Función #5: Buscar en varias columnas
+    // columnasSelect: lista de columnas a devolver
+    // (permite embeddings como "*, detalles_cliente(*)")
+    //-----------------------------------//
+    async buscarenVarias(tabla, columnas, termino, limite = 50, columnasSelect = "*")
+    {
+        let query = this.db.from(tabla).select(columnasSelect);
+
+        for (const columna of columnas)
+        {
+            query = query.or(`${columna}.ilike.%${termino}%`);
+        }
+
+        return await query
+            .order("fecha_creacion", { ascending: false })
+            .limit(limite);
+    }
+
+
+    //-----------------------------------//
+    // Función #6: Eliminado logico
+    //-----------------------------------//
+    async eliminarLogico(tabla, columnaId, id, eliminado_por)
+    {
+        return await this.db
+            .from(tabla)
+            .update({
+                fecha_eliminacion: new Date().toISOString(),
+                eliminado_por: eliminado_por
+            })
+            .eq(columnaId, id)
+            .select();
+    }
+
+
+    //-----------------------------------//
+    // Función #7: Contar
+    //-----------------------------------//
+    async contar(tabla, filtros = {})
+    {
+        let query = this.db.from(tabla).select("*", { count: 'exact', head: true });
+
+        for (const [columna, valor] of Object.entries(filtros)) 
+        {
+            query = query.eq(columna, valor);
+        }
+
+        return await query;
+    }
+}

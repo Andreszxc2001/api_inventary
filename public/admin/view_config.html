@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <title>Configuración | API Inventario</title>
+
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/img/favicon/favicon-32x32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="../assets/img/favicon/apple-icon-180x180.png">
+  <link rel="manifest" href="../assets/img/favicon/manifest.json">
+  <script src="https://kit.fontawesome.com/3140323153.js" crossorigin="anonymous"></script>
+
+  <link href="../assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+  <link href="../assets/vendor/bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
+  <link href="../assets/vendor/boxicons/css/boxicons.min.css" rel="stylesheet">
+  <link href="../assets/css/app.css" rel="stylesheet">
+</head>
+
+<body data-pagina="view_config" data-menu="config" data-pagina-actual="view_config">
+  <main id="main" class="main">
+
+    <div class="pagetitle">
+      <h1 class="fs-3 fs-md-2 fs-lg-1 mb-2"><i class="fa-solid fa-gear"></i> Configuración</h1>
+      <nav>
+        <ol class="breadcrumb">
+          <li class="breadcrumb-item"><a href="../dashboard.html"><i class="fa-solid fa-house"></i> Inicio</a></li>
+          <li class="breadcrumb-item active"><span><i class="fa-solid fa-gear"></i> Configuración</span></li>
+        </ol>
+      </nav>
+    </div>
+
+    <div id="alertas"></div>
+
+    <div class="row g-3">
+
+      <div class="col-12 col-md-6 col-xl-3">
+        <a href="users/create.html" class="text-decoration-none">
+          <div class="card config-card h-100">
+            <div class="card-body d-flex align-items-center gap-3">
+              <div class="icon bg-primary"><i class="fa-solid fa-users"></i></div>
+              <div>
+                <h5 class="mb-0">Usuarios</h5>
+                <small class="text-muted">Crear, editar y eliminar usuarios</small>
+              </div>
+            </div>
+          </div>
+        </a>
+      </div>
+
+      <div class="col-12 col-md-6 col-xl-3">
+        <a href="roles/create.html" class="text-decoration-none">
+          <div class="card config-card h-100">
+            <div class="card-body d-flex align-items-center gap-3">
+              <div class="icon bg-success"><i class="fa-solid fa-user-shield"></i></div>
+              <div>
+                <h5 class="mb-0">Roles</h5>
+                <small class="text-muted">Gestionar roles del sistema</small>
+              </div>
+            </div>
+          </div>
+        </a>
+      </div>
+
+      <div class="col-12 col-md-6 col-xl-3">
+        <a href="permissions/create.html" class="text-decoration-none">
+          <div class="card config-card h-100">
+            <div class="card-body d-flex align-items-center gap-3">
+              <div class="icon bg-info"><i class="fa-solid fa-key"></i></div>
+              <div>
+                <h5 class="mb-0">Permisos</h5>
+                <small class="text-muted">CRUD de acciones (create/read/update/delete)</small>
+              </div>
+            </div>
+          </div>
+        </a>
+      </div>
+
+      <div class="col-12 col-md-6 col-xl-3">
+        <a href="modules/create.html" class="text-decoration-none">
+          <div class="card config-card h-100">
+            <div class="card-body d-flex align-items-center gap-3">
+              <div class="icon bg-warning"><i class="fa-solid fa-cubes"></i></div>
+              <div>
+                <h5 class="mb-0">Módulos</h5>
+                <small class="text-muted">Gestionar módulos</small>
+              </div>
+            </div>
+          </div>
+        </a>
+      </div>
+
+      <div class="col-12 col-md-6 col-xl-3">
+        <a href="options/create.html" class="text-decoration-none">
+          <div class="card config-card h-100">
+            <div class="card-body d-flex align-items-center gap-3">
+              <div class="icon bg-secondary"><i class="fa-solid fa-code-compare"></i></div>
+              <div>
+                <h5 class="mb-0">Opciones</h5>
+                <small class="text-muted">Vincular opciones a módulos</small>
+              </div>
+            </div>
+          </div>
+        </a>
+      </div>
+
+      <div class="col-12 col-md-6 col-xl-3">
+        <a href="rpmo/create.html" class="text-decoration-none">
+          <div class="card config-card h-100">
+            <div class="card-body d-flex align-items-center gap-3">
+              <div class="icon bg-dark"><i class="fa-solid fa-diagram-project"></i></div>
+              <div>
+                <h5 class="mb-0">Asignar permisos</h5>
+                <small class="text-muted">Rol → Módulo → Opción → Permiso</small>
+              </div>
+            </div>
+          </div>
+        </a>
+      </div>
+
+      <div class="col-12 col-md-6 col-xl-3">
+        <a href="users/profile.html" class="text-decoration-none">
+          <div class="card config-card h-100">
+            <div class="card-body d-flex align-items-center gap-3">
+              <div class="icon bg-primary"><i class="fas fa-user-circle"></i></div>
+              <div>
+                <h5 class="mb-0">Mi Perfil</h5>
+                <small class="text-muted">Datos y permisos de mi usuario</small>
+              </div>
+            </div>
+          </div>
+        </a>
+      </div>
+
+    </div>
+
+  </main>
+
+  <script src="../assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="../assets/js/config.js"></script>
+  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/layout.js"></script>
+  <script src="../assets/js/app.js"></script>
+  <script>Layout.init();</script>
+</body>
+</html>

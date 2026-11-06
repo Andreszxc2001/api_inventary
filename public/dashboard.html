@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <title>Panel de control | API Inventario</title>
+
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon/favicon-32x32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/img/favicon/apple-icon-180x180.png">
+  <link rel="manifest" href="assets/img/favicon/manifest.json">
+
+  <script src="https://kit.fontawesome.com/3140323153.js" crossorigin="anonymous"></script>
+
+  <link href="assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+  <link href="assets/vendor/bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
+  <link href="assets/vendor/boxicons/css/boxicons.min.css" rel="stylesheet">
+  <link href="assets/vendor/simple-datatables/style.css" rel="stylesheet">
+  <link href="assets/css/app.css" rel="stylesheet">
+</head>
+
+<body data-pagina="dashboard" data-menu="principal" data-pagina-actual="dashboard">
+  <main id="main" class="main">
+
+    <div class="pagetitle">
+      <h1>Panel de control</h1>
+      <nav>
+        <ol class="breadcrumb">
+          <li class="breadcrumb-item"><a href="dashboard.html">Inicio</a></li>
+          <li class="breadcrumb-item active">Panel de control</li>
+        </ol>
+      </nav>
+    </div>
+
+    <div id="alertas"></div>
+
+    <!-- ================= Metricas del negocio ================= -->
+    <section class="section dashboard">
+      <div class="row">
+        <div class="col-xxl-3 col-md-6">
+          <div class="card stat-card">
+            <div class="card-body d-flex align-items-center gap-3">
+              <div class="stat-icon bg-primary"><i class="fa-solid fa-cash-register"></i></div>
+              <div>
+                <h6 class="stat-value">14</h6>
+                <p class="stat-label">Ventas Hoy</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-xxl-3 col-md-6">
+          <div class="card stat-card">
+            <div class="card-body d-flex align-items-center gap-3">
+              <div class="stat-icon bg-success"><i class="fa-solid fa-dollar-sign"></i></div>
+              <div>
+                <h6 class="stat-value">$ 348.500</h6>
+                <p class="stat-label">Ingresos Hoy</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-xxl-3 col-md-6">
+          <div class="card stat-card">
+            <div class="card-body d-flex align-items-center gap-3">
+              <div class="stat-icon bg-warning"><i class="fa-solid fa-receipt"></i></div>
+              <div>
+                <h6 class="stat-value">312</h6>
+                <p class="stat-label">Ventas del Mes</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-xxl-3 col-md-6">
+          <div class="card stat-card">
+            <div class="card-body d-flex align-items-center gap-3">
+              <div class="stat-icon bg-info"><i class="fa-solid fa-box-open"></i></div>
+              <div>
+                <h6 class="stat-value">8</h6>
+                <p class="stat-label">Productos Activos</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-xxl-3 col-md-6">
+          <div class="card stat-card">
+            <div class="card-body d-flex align-items-center gap-3">
+              <div class="stat-icon bg-danger"><i class="fa-solid fa-triangle-exclamation"></i></div>
+              <div>
+                <h6 class="stat-value">2</h6>
+                <p class="stat-label">Productos con Stock Bajo</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-xxl-3 col-md-6">
+          <div class="card stat-card">
+            <div class="card-body d-flex align-items-center gap-3">
+              <div class="stat-icon bg-secondary"><i class="fa-solid fa-truck"></i></div>
+              <div>
+                <h6 class="stat-value">96</h6>
+                <p class="stat-label">Unidades Vendidas (Mes)</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-xxl-3 col-md-6">
+          <div class="card stat-card">
+            <div class="card-body d-flex align-items-center gap-3">
+              <div class="stat-icon bg-dark"><i class="fa-solid fa-users"></i></div>
+              <div>
+                <h6 class="stat-value">128</h6>
+                <p class="stat-label">Clientes Atendidos</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-xxl-3 col-md-6">
+          <div class="card stat-card">
+            <div class="card-body d-flex align-items-center gap-3">
+              <div class="stat-icon bg-primary"><i class="fa-solid fa-calculator"></i></div>
+              <div>
+                <h6 class="stat-value">$ 24.893</h6>
+                <p class="stat-label">Ticket Promedio</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= Grafico de ventas ================= -->
+      <div class="row">
+        <div class="col-12 col-lg-7">
+          <div class="card recent-sales">
+            <div class="card-body">
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="text-primary mb-0">Ventas de la semana</h5>
+                <a href="ventas/list_venta.html" class="btn btn-sm btn-outline-primary">
+                  <i class="bi bi-cash-register me-1"></i> Gestionar ventas
+                </a>
+              </div>
+              <div id="chart-ventas" class="echart" style="height: 320px;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ================= Productos mas vendidos ================= -->
+        <div class="col-12 col-lg-5">
+          <div class="card top-selling">
+            <div class="card-body">
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="text-primary mb-0">Productos más vendidos</h5>
+                <a href="productos/view_productos.html" class="btn btn-sm btn-outline-primary">
+                  <i class="bi bi-box-seam me-1"></i> Productos
+                </a>
+              </div>
+              <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                  <thead>
+                    <tr>
+                      <th>Producto</th>
+                      <th class="text-center">Unid.</th>
+                      <th class="text-end d-none d-md-table-cell">Total</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td class="fs-6">
+                        <span class="fw-bold">Pollo Broaster Entero</span>
+                        <small class="d-block text-muted">Aves</small>
+                      </td>
+                      <td class="text-center fs-6">38</td>
+                      <td class="text-end d-none d-md-table-cell fw-semibold text-nowrap">$ 950.000</td>
+                    </tr>
+                    <tr>
+                      <td class="fs-6">
+                        <span class="fw-bold">Medio Pollo Broaster</span>
+                        <small class="d-block text-muted">Aves</small>
+                      </td>
+                      <td class="text-center fs-6">31</td>
+                      <td class="text-end d-none d-md-table-cell fw-semibold text-nowrap">$ 434.000</td>
+                    </tr>
+                    <tr>
+                      <td class="fs-6">
+                        <span class="fw-bold">Cuarto de Pollo</span>
+                        <small class="d-block text-muted">Aves</small>
+                      </td>
+                      <td class="text-center fs-6">24</td>
+                      <td class="text-end d-none d-md-table-cell fw-semibold text-nowrap">$ 192.000</td>
+                    </tr>
+                    <tr>
+                      <td class="fs-6">
+                        <span class="fw-bold">Gaseosa 400ml</span>
+                        <small class="d-block text-muted">Bebidas</small>
+                      </td>
+                      <td class="text-center fs-6">42</td>
+                      <td class="text-end d-none d-md-table-cell fw-semibold text-nowrap">$ 147.000</td>
+                    </tr>
+                    <tr>
+                      <td class="fs-6">
+                        <span class="fw-bold">Papas Fritas</span>
+                        <small class="d-block text-muted">Complementos</small>
+                      </td>
+                      <td class="text-center fs-6">29</td>
+                      <td class="text-end d-none d-md-table-cell fw-semibold text-nowrap">$ 145.000</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= Ultimas ventas ================= -->
+      <div class="row">
+        <div class="col-12">
+          <div class="card recent-sales">
+            <div class="card-body">
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="text-primary mb-0">Últimas ventas</h5>
+                <a href="ventas/list_venta.html" class="btn btn-sm btn-outline-primary">
+                  <i class="bi bi-eye me-1"></i> Ver todas
+                </a>
+              </div>
+
+              <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                  <thead class="table-light">
+                    <tr>
+                      <th>Venta</th>
+                      <th class="d-none d-md-table-cell">Fecha</th>
+                      <th>Cliente</th>
+                      <th class="d-none d-lg-table-cell">Producto</th>
+                      <th class="text-end">Total</th>
+                      <th class="text-center">Estado</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td class="fw-bold">#1006</td>
+                      <td class="text-muted small text-nowrap d-none d-md-table-cell">07/10/2026 11:42</td>
+                      <td>Consumidor final</td>
+                      <td class="d-none d-lg-table-cell text-break">Pollo Broaster Entero x2, Gaseosa 400ml x2</td>
+                      <td class="text-end fw-semibold text-nowrap">$ 57.000</td>
+                      <td class="text-center">
+                        <span class="badge bg-success">
+                          <i class="fas fa-circle-check me-1"></i> Completada
+                        </span>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td class="fw-bold">#1005</td>
+                      <td class="text-muted small text-nowrap d-none d-md-table-cell">07/10/2026 11:15</td>
+                      <td>María Gómez</td>
+                      <td class="d-none d-lg-table-cell text-break">Medio Pollo Broaster x1, Papas Fritas x1</td>
+                      <td class="text-end fw-semibold text-nowrap">$ 19.000</td>
+                      <td class="text-center">
+                        <span class="badge bg-success">
+                          <i class="fas fa-circle-check me-1"></i> Completada
+                        </span>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td class="fw-bold">#1004</td>
+                      <td class="text-muted small text-nowrap d-none d-md-table-cell">07/10/2026 10:48</td>
+                      <td>Carlos Ramírez</td>
+                      <td class="d-none d-lg-table-cell text-break">Cuarto de Pollo x2, Jugo Natural 500ml x2</td>
+                      <td class="text-end fw-semibold text-nowrap">$ 27.000</td>
+                      <td class="text-center">
+                        <span class="badge bg-warning text-dark">
+                          <i class="fas fa-clock me-1"></i> Pendiente
+                        </span>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td class="fw-bold">#1003</td>
+                      <td class="text-muted small text-nowrap d-none d-md-table-cell">07/10/2026 10:05</td>
+                      <td>Luisa Fernández</td>
+                      <td class="d-none d-lg-table-cell text-break">Pollo Broaster Entero x1, Postre de Coco x1</td>
+                      <td class="text-end fw-semibold text-nowrap">$ 31.000</td>
+                      <td class="text-center">
+                        <span class="badge bg-success">
+                          <i class="fas fa-circle-check me-1"></i> Completada
+                        </span>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td class="fw-bold">#1002</td>
+                      <td class="text-muted small text-nowrap d-none d-md-table-cell">07/10/2026 09:37</td>
+                      <td>Consumidor final</td>
+                      <td class="d-none d-lg-table-cell text-break">Papas Fritas x2, Gaseosa 400ml x2</td>
+                      <td class="text-end fw-semibold text-nowrap">$ 17.000</td>
+                      <td class="text-center">
+                        <span class="badge bg-danger">
+                          <i class="fas fa-circle-xmark me-1"></i> Anulada
+                        </span>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="assets/vendor/apexcharts/apexcharts.min.js"></script>
+  <script src="assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="assets/vendor/simple-datatables/simple-datatables.js"></script>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/layout.js"></script>
+  <script src="assets/js/app.js"></script>
+  <script>
+    // Grafico de ventas de la semana (datos fijos, sin API)
+    (function () {
+      'use strict';
+      var caja = document.getElementById('chart-ventas');
+      if (!caja || !window.ApexCharts) return;
+
+      var grafico = new ApexCharts(caja, {
+        chart: {
+          type: 'bar',
+          height: 320,
+          toolbar: { show: false },
+          fontFamily: 'Open Sans, sans-serif'
+        },
+        series: [{ name: 'Ventas', data: [18, 22, 19, 27, 31, 38, 24] }],
+        plotOptions: {
+          bar: { borderRadius: 6, columnWidth: '45%' }
+        },
+        dataLabels: { enabled: true },
+        colors: ['#095def'],
+        xaxis: { categories: ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'] },
+        legend: { show: false }
+      });
+
+      grafico.render();
+    })();
+  </script>
+  <script>Layout.init();</script>
+</body>
+</html>

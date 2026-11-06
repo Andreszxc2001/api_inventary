@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <title>Gestión de Permisos | API Inventario</title>
+
+  <link rel="icon" type="image/png" sizes="32x32" href="../../assets/img/favicon/favicon-32x32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="../../assets/img/favicon/apple-icon-180x180.png">
+  <link rel="manifest" href="../../assets/img/favicon/manifest.json">
+  <script src="https://kit.fontawesome.com/3140323153.js" crossorigin="anonymous"></script>
+
+  <link href="../../assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+  <link href="../../assets/vendor/bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
+  <link href="../../assets/vendor/boxicons/css/boxicons.min.css" rel="stylesheet">
+  <link href="../../assets/vendor/simple-datatables/style.css" rel="stylesheet">
+  <link href="../../assets/css/app.css" rel="stylesheet">
+</head>
+
+<body data-pagina="permisos" data-menu="config" data-pagina-actual="permisos-crear">
+  <main id="main" class="main">
+    <div class="pagetitle">
+      <h1 class="fs-3 fs-md-2 fs-lg-1 mb-2"><i class="fa-solid fa-key"></i> Gestión de Permisos</h1>
+      <nav>
+        <ol class="breadcrumb">
+          <li class="breadcrumb-item"><a href="../../dashboard.html"><i class="fa-solid fa-house"></i> </a></li>
+          <li class="breadcrumb-item"><a href="../../admin/view_config.html"><i class="fa-solid fa-gear"></i> Configuración</a></li>
+          <li class="breadcrumb-item active"><span><i class="fa-solid fa-key"></i> Permisos</span></li>
+        </ol>
+      </nav>
+    </div>
+
+    <div id="alertas"></div>
+
+    <!-- ================= Formulario de registro ================= -->
+    <div class="card rounded-4 mb-4">
+      <div class="card-body">
+        <h5 class="card-title mb-4"><i class="fa-solid fa-key"></i> Registro de Permiso</h5>
+
+        <form id="form-permiso" class="needs-validation" novalidate>
+          <div class="row mb-3 g-3">
+            <div class="col-12 col-md-6">
+              <label for="nombre_permiso" class="form-label"><i class="fa-solid fa-pen-to-square"></i> Nombre del Permiso</label>
+              <input type="text" class="form-control" id="nombre_permiso" name="nombre_permiso" placeholder="Ej: Crear usuario" required>
+              
+              <div class="invalid-feedback">Este campo es obligatorio</div>
+            </div>
+            <div class="col-12 col-md-6">
+              <label for="clave" class="form-label"><i class="fa-solid fa-code"></i> Clave</label>
+              <input type="text" class="form-control" id="clave" name="clave" required>
+              <div class="form-text">Valores que usa el RBAC del Worker: <code>create</code>, <code>read</code>, <code>update</code>, <code>delete</code></div>
+              <div class="invalid-feedback">Este campo es obligatorio</div>
+            </div>
+            <div class="col-12">
+              <label for="descripcion_permiso" class="form-label"><i class="fa-solid fa-audio-description"></i> Descripción</label>
+              <textarea class="form-control" id="descripcion_permiso" name="descripcion_permiso" rows="2"></textarea>
+              
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="col-12 d-flex gap-2 justify-content-start">
+              <button type="submit" class="btn btn-primary flex-fill flex-sm-grow-0">
+                <i class="fas fa-save me-2"></i><span class="d-none d-sm-inline">Registrar Permiso</span>
+              </button>
+              <button type="reset" class="btn btn-secondary flex-fill flex-sm-grow-0">
+                <i class="fas fa-times me-2"></i><span class="d-none d-sm-inline">Limpiar</span>
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ================= Listado ================= -->
+    <section class="section">
+      <div class="card">
+        <div class="card-body">
+          <div class="row align-items-center mb-3">
+            <div class="col-12 col-md-8">
+              <h5 class="card-title mb-0">
+                <i class="fas fa-shield-alt"></i> Lista de Permisos
+                <small class="text-muted d-block d-sm-inline" id="contador">Cargando...</small>
+              </h5>
+            </div>
+            <div class="col-12 col-md-4 mt-2 mt-md-0">
+              <form id="form-buscar" class="d-flex">
+                <div class="input-group">
+                  <input type="search" class="form-control" id="input-buscar" placeholder="Buscar...">
+                  <button class="btn btn-primary" type="submit"><i class="fas fa-search"></i></button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="table table-striped table-hover align-middle">
+              <thead>
+                <tr>
+                  <th scope="col"><i class="fas fa-key"></i> <span class="d-none d-sm-inline">Permiso</span><span class="d-sm-none">Perm.</span></th>
+                  <th scope="col"><i class="fas fa-code"></i> <span class="d-none d-sm-inline">Clave</span><span class="d-sm-none">Clave</span></th>
+                  <th class="d-none d-lg-table-cell" scope="col"><i class="fas fa-info-circle"></i> <span class="d-none d-sm-inline">Descripción</span><span class="d-sm-none">Desc.</span></th>
+                  <th class="d-none d-xl-table-cell" scope="col"><i class="fas fa-calendar"></i> <span class="d-none d-sm-inline">Creación</span><span class="d-sm-none">Creac.</span></th>
+                  <th class="text-center d-none d-xl-table-cell" scope="col"><i class="fas fa-toggle-on"></i> <span class="d-none d-sm-inline">Estado</span><span class="d-sm-none">Est.</span></th>
+                  <th class="text-center" scope="col"><i class="fas fa-tools"></i> <span class="d-none d-sm-inline">Acciones</span></th>
+                </tr>
+              </thead>
+              <tbody id="tbody-modulos">
+                <tr><td colspan="6" class="table-state"><span class="spinner-border spinner-border-sm"></span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ================= Modal editar ================= -->
+  <div class="modal fade" id="modal-editar" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content rounded-4">
+        <div class="modal-header bg-primary text-white">
+          <h5 class="modal-title"><i class="fas fa-edit me-2"></i>Editar Permiso</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <form id="form-editar">
+          <div class="modal-body">
+            <input type="hidden" name="id_permiso">
+            <div class="mb-3">
+              <label class="form-label">Nombre del Permiso</label>
+              <input type="text" class="form-control" name="nombre_permiso" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Clave</label>
+              <input type="text" class="form-control" name="clave" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Descripción</label>
+              <textarea class="form-control" name="descripcion_permiso" rows="2"></textarea>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary flex-fill me-2" data-bs-dismiss="modal">
+              <i class="fas fa-times me-2"></i> Cancelar
+            </button>
+            <button type="submit" class="btn btn-primary flex-fill">
+              <i class="fas fa-save me-2"></i> Guardar cambios
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= Modal eliminar ================= -->
+  <div class="modal fade" id="modal-eliminar" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+      <div class="modal-content rounded-4">
+        <div class="modal-header bg-danger text-white">
+          <h5 class="modal-title"><i class="fas fa-trash me-2"></i>Eliminar Permiso</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <form id="form-eliminar">
+          <div class="modal-body text-center">
+            <input type="hidden" name="id_permiso">
+            <p class="mb-0">¿Eliminar permiso <strong id="nombre-a-eliminar"></strong>?</p>
+            <p class="text-muted small mb-0 mt-2">Se marca como eliminado, no se borra de la base.</p>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary flex-fill me-2" data-bs-dismiss="modal">Cancelar</button>
+            <button type="submit" class="btn btn-danger flex-fill">
+              <i class="fas fa-trash me-2"></i> Eliminar
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script src="../../assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="../../assets/js/config.js"></script>
+  <script src="../../assets/js/api.js"></script>
+  <script src="../../assets/js/layout.js"></script>
+  <script src="../../assets/js/app.js"></script>
+  <script src="../../assets/js/pages/crud.js"></script>
+  <script src="../../assets/js/pages/permisos.js"></script>  <script>Layout.init();</script>
+</body>
+</html>

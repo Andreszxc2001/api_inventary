@@ -1,0 +1,20 @@
+{
+	"name": "api_inventaary",
+	"version": "0.0.0",
+	"private": true,
+	"scripts": {
+		"deploy": "wrangler deploy",
+		"dev": "wrangler dev",
+		"start": "wrangler dev",
+		"test": "vitest"
+	},
+	"devDependencies": {
+		"@cloudflare/vitest-pool-workers": "^0.22.0",
+		"vitest": "~5.0.1",
+		"wrangler": "^4.136.1"
+	},
+	"dependencies": {
+		"@mistralai/mistralai": "^2.7.0",
+		"@supabase/supabase-js": "^2.116.0"
+	}
+}

@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <title>Crear Cliente | API Inventario</title>
+
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/img/favicon/favicon-32x32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="../assets/img/favicon/apple-icon-180x180.png">
+  <link rel="manifest" href="../assets/img/favicon/manifest.json">
+  <script src="https://kit.fontawesome.com/3140323153.js" crossorigin="anonymous"></script>
+
+  <link href="../assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+  <link href="../assets/vendor/bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
+  <link href="../assets/vendor/boxicons/css/boxicons.min.css" rel="stylesheet">
+  <link href="../assets/vendor/simple-datatables/style.css" rel="stylesheet">
+  <link href="../assets/css/app.css" rel="stylesheet">
+</head>
+
+<body data-pagina="clientes" data-menu="principal" data-pagina-actual="clientes-crear">
+  <main id="main" class="main">
+    <div class="pagetitle">
+      <h1 class="fs-3 fs-md-2 fs-lg-1 mb-2"><i class="fa-solid fa-user-plus"></i> Crear Cliente</h1>
+      <nav>
+        <ol class="breadcrumb">
+          <li class="breadcrumb-item"><a href="../dashboard.html"><i class="fa-solid fa-house"></i> </a></li>
+          <li class="breadcrumb-item"><a href="view_clientes.html"><i class="fa-solid fa-users"></i> Clientes</a></li>
+          <li class="breadcrumb-item active"><span><i class="fa-solid fa-user-plus"></i> Crear</span></li>
+        </ol>
+      </nav>
+    </div>
+
+    <div id="alertas"></div>
+
+    <!-- ================= Formulario de registro ================= -->
+    <div class="card rounded-4 mb-4">
+      <div class="card-body">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+          <h5 class="card-title mb-0"><i class="fa-solid fa-user-plus"></i> Registro de Cliente</h5>
+          <a href="view_clientes.html" class="btn btn-sm btn-outline-secondary">
+            <i class="fas fa-list me-1"></i> Ver clientes
+          </a>
+        </div>
+
+        <form id="form-cliente" class="needs-validation" novalidate>
+          <div class="row mb-3 g-3">
+            <div class="col-12 col-md-6">
+              <label for="nombre_cliente" class="form-label"><i class="fa-solid fa-pen-to-square"></i> Nombre completo</label>
+              <input type="text" class="form-control" id="nombre_cliente" name="nombre_cliente"
+                     placeholder="Ej: Andrés Pérez" maxlength="255" required>
+              <div class="invalid-feedback">Este campo es obligatorio</div>
+            </div>
+            <div class="col-12 col-md-3">
+              <label for="tipo_documento" class="form-label"><i class="fa-solid fa-id-card"></i> Tipo de documento</label>
+              <select class="form-select" id="tipo_documento" name="tipo_documento" required>
+                <option value="" selected disabled>Seleccione...</option>
+                <option value="CC">CC — Cédula de ciudadanía</option>
+                <option value="NIT">NIT — Número de identificación tributaria</option>
+                <option value="PT">PT — Permiso de trabajo</option>
+                <option value="TI">TI — Tarjeta de identidad</option>
+                <option value="OTROS">Otros</option>
+              </select>
+              <div class="invalid-feedback">Este campo es obligatorio</div>
+            </div>
+            <div class="col-12 col-md-3">
+              <label for="numero_documento" class="form-label"><i class="fa-solid fa-hashtag"></i> Número de documento</label>
+              <input type="text" class="form-control" id="numero_documento" name="numero_documento"
+                     placeholder="Ej: 1020304050" maxlength="255" required>
+              <div class="invalid-feedback">Este campo es obligatorio</div>
+            </div>
+            <div class="col-12 col-md-4">
+              <label for="telefono" class="form-label"><i class="fa-solid fa-phone"></i> Teléfono</label>
+              <input type="text" class="form-control" id="telefono" name="telefono"
+                     placeholder="Ej: 3001234567" maxlength="50">
+            </div>
+            <div class="col-12 col-md-4">
+              <label for="correo" class="form-label"><i class="fa-solid fa-envelope"></i> Correo electrónico</label>
+              <input type="email" class="form-control" id="correo" name="correo"
+                     placeholder="Ej: cliente@correo.com" maxlength="255">
+              <div class="invalid-feedback">Ingrese un correo válido</div>
+            </div>
+
+            <!-- Detalles dinamicos -->
+            <div class="col-12">
+              <label class="form-label"><i class="fa-solid fa-clipboard-list"></i> Detalles del cliente <span class="text-muted small">(opcional)</span></label>
+              <div id="detalles-crear"></div>
+              <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center">
+                <button type="button" class="btn btn-sm btn-outline-primary" id="btn-detalle-crear">
+                  <i class="fas fa-plus me-1"></i> Agregar detalle
+                </button>
+                <small class="text-muted">Ej: alergias, cumpleaños, preferencia de mesa, descuento frecuente...</small>
+              </div>
+              <datalist id="campos-detalle">
+                <option value="preferencia_mesa"></option>
+                <option value="alergias"></option>
+                <option value="cumpleanos"></option>
+                <option value="descuento_frecuente"></option>
+                <option value="preferencia_contacto"></option>
+                <option value="notas"></option>
+              </datalist>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="col-12 d-flex gap-2 justify-content-start">
+              <button type="submit" class="btn btn-primary flex-fill flex-sm-grow-0">
+                <i class="fas fa-save me-2"></i><span class="d-none d-sm-inline">Registrar Cliente</span>
+              </button>
+              <button type="reset" class="btn btn-secondary flex-fill flex-sm-grow-0">
+                <i class="fas fa-times me-2"></i><span class="d-none d-sm-inline">Limpiar</span>
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </main>
+
+  <script src="../assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="../assets/js/config.js"></script>
+  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/layout.js"></script>
+  <script src="../assets/js/app.js"></script>
+  <script src="../assets/js/pages/crud.js"></script>
+  <script src="../assets/js/pages/clientes.js"></script>
+  <script>Layout.init();</script>
+</body>
+</html>

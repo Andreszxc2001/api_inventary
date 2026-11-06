@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <title>Gestión de Proveedores | API Inventario</title>
+
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/img/favicon/favicon-32x32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="../assets/img/favicon/apple-icon-180x180.png">
+  <link rel="manifest" href="../assets/img/favicon/manifest.json">
+  <script src="https://kit.fontawesome.com/3140323153.js" crossorigin="anonymous"></script>
+
+  <link href="../assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+  <link href="../assets/vendor/bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
+  <link href="../assets/vendor/boxicons/css/boxicons.min.css" rel="stylesheet">
+  <link href="../assets/vendor/simple-datatables/style.css" rel="stylesheet">
+  <link href="../assets/css/app.css" rel="stylesheet">
+</head>
+
+<body data-pagina="proveedores" data-menu="principal" data-pagina-actual="proveedores-ver">
+  <main id="main" class="main">
+    <div class="pagetitle">
+      <h1 class="fs-3 fs-md-2 fs-lg-1 mb-2"><i class="fa-solid fa-truck"></i> Gestión de Proveedores</h1>
+      <nav>
+        <ol class="breadcrumb">
+          <li class="breadcrumb-item"><a href="../dashboard.html"><i class="fa-solid fa-house"></i> </a></li>
+          <li class="breadcrumb-item active"><span><i class="fa-solid fa-truck"></i> Proveedores</span></li>
+        </ol>
+      </nav>
+    </div>
+
+    <div id="alertas"></div>
+
+    <!-- ================= Listado ================= -->
+    <section class="section">
+      <div class="card rounded-4">
+        <div class="card-body">
+          <div class="row align-items-center mb-3">
+            <div class="col-12 col-md-7">
+              <h5 class="card-title mb-0">
+                <i class="fas fa-truck"></i> Proveedores
+              </h5>
+            </div>
+            <div class="col-12 col-md-5 mt-2 mt-md-0 d-flex gap-2 justify-content-md-end">
+              <a href="crear.html" class="btn btn-primary" id="btn-crear-proveedor">
+                <i class="fas fa-plus me-1"></i> Crear proveedor
+              </a>
+            </div>
+          </div>
+
+          <div class="row align-items-center mb-3">
+            <div class="col-12">
+              <form id="form-buscar" class="d-flex">
+                <div class="input-group">
+                  <input type="search" class="form-control" id="input-buscar" placeholder="Buscar por nombre, documento, responsabilidad o descripción...">
+                  <button class="btn btn-primary" type="submit"><i class="fas fa-search"></i></button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="table table-striped table-hover align-middle">
+              <thead>
+                <tr>
+                  <th scope="col"><i class="fas fa-user-tie"></i> <span class="d-none d-sm-inline">Proveedor</span><span class="d-sm-none">Proveedor</span></th>
+                  <th class="d-none d-md-table-cell" scope="col"><i class="fas fa-landmark"></i> <span class="d-none d-sm-inline">Responsabilidad / Descripción</span><span class="d-sm-none">Resp.</span></th>
+                  <th class="text-center" scope="col"><i class="fas fa-clipboard-list"></i> <span class="d-none d-sm-inline">Detalles</span><span class="d-sm-none">Det.</span></th>
+                  <th class="d-none d-xl-table-cell" scope="col"><i class="fas fa-calendar"></i> <span class="d-none d-sm-inline">Creación</span><span class="d-sm-none">Creac.</span></th>
+                  <th class="text-center" scope="col"><i class="fas fa-tools"></i> <span class="d-none d-sm-inline">Acciones</span></th>
+                </tr>
+              </thead>
+              <tbody id="tbody-proveedores">
+                <tr><td colspan="5" class="table-state"><span class="spinner-border spinner-border-sm"></span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ================= Modal ver (solo lectura) ================= -->
+  <div class="modal fade" id="modal-ver" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+      <div class="modal-content rounded-4">
+        <div class="modal-header bg-info text-white">
+          <h5 class="modal-title"><i class="fas fa-clipboard-list me-2"></i>Detalles de <span id="ver-nombre"></span></h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <div class="modal-body">
+          <p class="text-muted mb-3" id="ver-contacto"></p>
+          <div id="ver-detalles"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary flex-fill" data-bs-dismiss="modal">
+            <i class="fas fa-times me-2"></i> Cerrar
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= Modal editar ================= -->
+  <div class="modal fade" id="modal-editar" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+      <div class="modal-content rounded-4">
+        <div class="modal-header bg-primary text-white">
+          <h5 class="modal-title"><i class="fas fa-edit me-2"></i>Editar Proveedor</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <form id="form-editar">
+          <div class="modal-body">
+            <input type="hidden" name="id_proveedor">
+            <div class="row g-3 mb-3">
+              <div class="col-12 col-md-6">
+                <label class="form-label">Nombre o razón social</label>
+                <input type="text" class="form-control" name="nombre_proveedor" maxlength="255" required>
+              </div>
+              <div class="col-12 col-md-6">
+                <label class="form-label">Responsabilidad tributaria</label>
+                <select class="form-select" name="responsabilidad_tributaria" required>
+                  <option value="" selected disabled>Seleccione...</option>
+                  <option value="Persona Natural">Persona Natural</option>
+                  <option value="Persona Jurídica">Persona Jurídica</option>
+                </select>
+              </div>
+              <div class="col-12 col-md-3">
+                <label class="form-label">Tipo de documento</label>
+                <select class="form-select" name="tipo_documento" required>
+                  <option value="" selected disabled>Seleccione...</option>
+                  <option value="CC">CC — Cédula de ciudadanía</option>
+                  <option value="NIT">NIT — Número de identificación tributaria</option>
+                  <option value="PT">PT — Permiso de trabajo</option>
+                  <option value="TI">TI — Tarjeta de identidad</option>
+                  <option value="OTROS">Otros</option>
+                </select>
+              </div>
+              <div class="col-12 col-md-3">
+                <label class="form-label">Número de documento</label>
+                <input type="text" class="form-control" name="numero_documento" maxlength="255" required>
+              </div>
+              <div class="col-12 col-md-6">
+                <label class="form-label">Descripción</label>
+                <textarea class="form-control" name="descripcion" rows="2"></textarea>
+              </div>
+            </div>
+
+            <div>
+              <label class="form-label"><i class="fa-solid fa-clipboard-list"></i> Detalles del proveedor <span class="text-muted small">(vaciar todo = eliminar los detalles)</span></label>
+              <div id="detalles-editar"></div>
+              <button type="button" class="btn btn-sm btn-outline-primary" id="btn-detalle-editar">
+                <i class="fas fa-plus me-1"></i> Agregar detalle
+              </button>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary flex-fill me-2" data-bs-dismiss="modal">
+              <i class="fas fa-times me-2"></i> Cancelar
+            </button>
+            <button type="submit" class="btn btn-primary flex-fill">
+              <i class="fas fa-save me-2"></i> Guardar cambios
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= Modal eliminar ================= -->
+  <div class="modal fade" id="modal-eliminar" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+      <div class="modal-content rounded-4">
+        <div class="modal-header bg-danger text-white">
+          <h5 class="modal-title"><i class="fas fa-trash me-2"></i>Eliminar Proveedor</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <form id="form-eliminar">
+          <div class="modal-body text-center">
+            <input type="hidden" name="id_proveedor">
+            <p class="mb-0">¿Eliminar proveedor <strong id="nombre-a-eliminar"></strong>?</p>
+            <p class="text-muted small mb-0 mt-2">Se marca como eliminado, no se borra de la base.</p>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary flex-fill me-2" data-bs-dismiss="modal">Cancelar</button>
+            <button type="submit" class="btn btn-danger flex-fill">
+              <i class="fas fa-trash me-2"></i> Eliminar
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script src="../assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="../assets/js/config.js"></script>
+  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/layout.js"></script>
+  <script src="../assets/js/app.js"></script>
+  <script src="../assets/js/pages/crud.js"></script>
+  <script src="../assets/js/pages/proveedores.js"></script>
+  <script>Layout.init();</script>
+</body>
+</html>
