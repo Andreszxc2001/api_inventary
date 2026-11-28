@@ -79,7 +79,8 @@ export class Supabase
         if (orden) 
         {
             query = query.order(orden.columna, {
-                ascending: orden.ascendente ?? true
+                ascending: orden.ascendente ?? true,
+                nullsFirst: orden.nullsFirst ?? false
             });
         }
 
@@ -155,5 +156,65 @@ export class Supabase
         }
 
         return await query;
+    }
+
+    //-----------------------------------//
+    // Función #8: Insertar varios registros
+    //-----------------------------------//
+    async insertarVarios(tabla, datos)
+    {
+        return await this.db
+            .from(tabla)
+            .insert(datos)
+            .select();
+    }
+
+    //-----------------------------------//
+    // Función #9: Consultar un solo registro
+    //-----------------------------------//
+    async consultarUno(tabla, filtros = {}, columnas = "*")
+    {
+        const { data, error } = await this.consultar(tabla, filtros, null, 1, columnas);
+
+        if (error || !data || data.length === 0)
+        {
+            return { data: null, error };
+        }
+
+        return { data: data[0], error: null };
+    }
+
+    //-----------------------------------//
+    // Función #10: Actualizar por filtros
+    //-----------------------------------//
+    async actualizarVarios(tabla, filtros, datos)
+    {
+        let query = this.db.from(tabla).update(datos);
+
+        for (const [columna, valor] of Object.entries(filtros || {}))
+        {
+            query = query.eq(columna, valor);
+        }
+
+        return await query.select();
+    }
+
+    //-----------------------------------//
+    // Función #11: Eliminado lógico por filtros
+    //-----------------------------------//
+    async eliminarLogicoVarios(tabla, filtros, eliminado_por)
+    {
+        return await this.actualizarVarios(tabla, filtros, {
+            fecha_eliminacion: new Date().toISOString(),
+            eliminado_por: eliminado_por
+        });
+    }
+
+    //-----------------------------------//
+    // Función #12: Llamar función RPC
+    //-----------------------------------//
+    async rpc(nombre, parametros = {})
+    {
+        return await this.db.rpc(nombre, parametros);
     }
 }

@@ -14,6 +14,14 @@ import { Controller_tokens } from '../../controllers/Controller_tokens.js';
 import { Controller_rpmo } from '../../controllers/Controller_rpmo.js';
 import { Controller_clientes } from '../../controllers/Controller_clientes.js';
 import { Controller_proveedores } from '../../controllers/Controller_proveedores.js';
+import { Controller_articulos } from '../../controllers/Controller_articulos.js';
+import { Controller_categorias } from '../../controllers/Controller_categorias.js';
+import { Controller_unidades } from '../../controllers/Controller_unidades.js';
+import { Controller_productos } from '../../controllers/Controller_productos.js';
+import { Controller_compras } from '../../controllers/Controller_compras.js';
+import { Controller_ventas } from '../../controllers/Controller_ventas.js';
+import { Controller_caja } from '../../controllers/Controller_caja.js';
+import { Controller_movimientos } from '../../controllers/Controller_movimientos.js';
 
 const routes = new Map();
 
@@ -359,6 +367,174 @@ registerRoute('POST', '/api/proveedores', async (request, env, context, metadata
 registerRoute('GET', '/api/proveedores', async (request, env, context, metadata) => {
     try {
         return await processPrivateRequest(request, env, context, metadata, Controller_proveedores);
+    } catch (error) {
+        return errorResponse(error, 400);
+    }
+});
+
+
+//-------------------------//
+//Articulos / Inventario
+//-------------------------//
+registerRoute('POST', '/api/articulos', async (request, env, context, metadata) => {
+    try {
+        return await processPrivateRequest(request, env, context, metadata, Controller_articulos);
+    } catch (error) {
+        return errorResponse(error, 400);
+    }
+});
+registerRoute('GET', '/api/articulos', async (request, env, context, metadata) => {
+    try {
+        return await processPrivateRequest(request, env, context, metadata, Controller_articulos);
+    } catch (error) {
+        return errorResponse(error, 400);
+    }
+});
+
+//Alias usado por algunos clientes que llaman al modulo completo
+registerRoute('POST', '/api/inventario', async (request, env, context, metadata) => {
+    try {
+        return await processPrivateRequest(request, env, context, metadata, Controller_articulos);
+    } catch (error) {
+        return errorResponse(error, 400);
+    }
+});
+registerRoute('GET', '/api/inventario', async (request, env, context, metadata) => {
+    try {
+        return await processPrivateRequest(request, env, context, metadata, Controller_articulos);
+    } catch (error) {
+        return errorResponse(error, 400);
+    }
+});
+
+
+//-------------------------//
+//Categorias
+//-------------------------//
+registerRoute('POST', '/api/categorias', async (request, env, context, metadata) => {
+    try {
+        return await processPrivateRequest(request, env, context, metadata, Controller_categorias);
+    } catch (error) {
+        return errorResponse(error, 400);
+    }
+});
+registerRoute('GET', '/api/categorias', async (request, env, context, metadata) => {
+    try {
+        return await processPrivateRequest(request, env, context, metadata, Controller_categorias);
+    } catch (error) {
+        return errorResponse(error, 400);
+    }
+});
+
+
+//-------------------------//
+//Unidades de medida
+//-------------------------//
+registerRoute('POST', '/api/unidades', async (request, env, context, metadata) => {
+    try {
+        return await processPrivateRequest(request, env, context, metadata, Controller_unidades);
+    } catch (error) {
+        return errorResponse(error, 400);
+    }
+});
+registerRoute('GET', '/api/unidades', async (request, env, context, metadata) => {
+    try {
+        return await processPrivateRequest(request, env, context, metadata, Controller_unidades);
+    } catch (error) {
+        return errorResponse(error, 400);
+    }
+});
+
+
+//-------------------------//
+//Productos + recetas + produccion
+//-------------------------//
+registerRoute('POST', '/api/productos', async (request, env, context, metadata) => {
+    try {
+        return await processPrivateRequest(request, env, context, metadata, Controller_productos);
+    } catch (error) {
+        return errorResponse(error, 400);
+    }
+});
+registerRoute('GET', '/api/productos', async (request, env, context, metadata) => {
+    try {
+        return await processPrivateRequest(request, env, context, metadata, Controller_productos);
+    } catch (error) {
+        return errorResponse(error, 400);
+    }
+});
+
+
+//-------------------------//
+//Compras + recepcion
+//-------------------------//
+registerRoute('POST', '/api/compras', async (request, env, context, metadata) => {
+    try {
+        return await processPrivateRequest(request, env, context, metadata, Controller_compras);
+    } catch (error) {
+        return errorResponse(error, 400);
+    }
+});
+registerRoute('GET', '/api/compras', async (request, env, context, metadata) => {
+    try {
+        return await processPrivateRequest(request, env, context, metadata, Controller_compras);
+    } catch (error) {
+        return errorResponse(error, 400);
+    }
+});
+
+
+//-------------------------//
+//Ventas + pagos + confirmacion
+//-------------------------//
+registerRoute('POST', '/api/ventas', async (request, env, context, metadata) => {
+    try {
+        return await processPrivateRequest(request, env, context, metadata, Controller_ventas);
+    } catch (error) {
+        return errorResponse(error, 400);
+    }
+});
+registerRoute('GET', '/api/ventas', async (request, env, context, metadata) => {
+    try {
+        return await processPrivateRequest(request, env, context, metadata, Controller_ventas);
+    } catch (error) {
+        return errorResponse(error, 400);
+    }
+});
+
+
+//-------------------------//
+//Caja + turnos + movimientos
+//-------------------------//
+registerRoute('POST', '/api/caja', async (request, env, context, metadata) => {
+    try {
+        return await processPrivateRequest(request, env, context, metadata, Controller_caja);
+    } catch (error) {
+        return errorResponse(error, 400);
+    }
+});
+registerRoute('GET', '/api/caja', async (request, env, context, metadata) => {
+    try {
+        return await processPrivateRequest(request, env, context, metadata, Controller_caja);
+    } catch (error) {
+        return errorResponse(error, 400);
+    }
+});
+
+
+//-------------------------//
+//Movimientos de inventario
+//-------------------------//
+registerRoute('POST', '/api/movimientos-inventario', async (request, env, context, metadata) => {
+    try {
+        return await processPrivateRequest(request, env, context, metadata, Controller_movimientos);
+    } catch (error) {
+        return errorResponse(error, 400);
+    }
+});
+registerRoute('GET', '/api/movimientos-inventario', async (request, env, context, metadata) => {
+    try {
+        return await processPrivateRequest(request, env, context, metadata, Controller_movimientos);
     } catch (error) {
         return errorResponse(error, 400);
     }

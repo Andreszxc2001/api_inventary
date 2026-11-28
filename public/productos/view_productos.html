@@ -52,22 +52,21 @@
               <label for="categoria" class="form-label">
                 <i class="fa-solid fa-tag"></i> Categoría
               </label>
-              <select class="form-select" id="categoria" name="categoria" required>
-                <option value="" selected disabled>Seleccione...</option>
-                <option value="Aves">Aves</option>
-                <option value="Bebidas">Bebidas</option>
-                <option value="Complementos">Complementos</option>
-                <option value="Postres">Postres</option>
+              <select class="form-select" id="categoria" name="categoria">
+                <option value="">Sin categoría</option>
               </select>
               <div class="invalid-feedback">Por favor seleccione la categoría</div>
             </div>
 
             <div class="col-12 col-sm-6 col-xl-3">
-              <label for="precio_compra" class="form-label">
-                <i class="fa-solid fa-dollar-sign"></i> Precio de Compra
+              <label for="tipo_producto" class="form-label">
+                <i class="fa-solid fa-cubes"></i> Tipo de Producto
               </label>
-              <input type="number" class="form-control" id="precio_compra" name="precio_compra" min="0" step="100" required>
-              <div class="invalid-feedback">Ingrese el precio de compra</div>
+              <select class="form-select" id="tipo_producto" name="tipo_producto" required>
+                <option value="PREPARADO" selected>Preparado</option>
+                <option value="DIRECTO">Directo</option>
+                <option value="ELABORADO">Elaborado</option>
+              </select>
             </div>
 
             <div class="col-12 col-sm-6 col-xl-3">
@@ -86,14 +85,12 @@
             </div>
 
             <div class="col-12 col-sm-6 col-xl-3">
-              <label for="unidad" class="form-label">
-                <i class="fa-solid fa-balance-scale"></i> Unidad
+              <label for="disponible" class="form-label">
+                <i class="fa-solid fa-toggle-on"></i> Disponible
               </label>
-              <select class="form-select" id="unidad" name="unidad">
-                <option value="Unidad" selected>Unidad</option>
-                <option value="Kg">Kg</option>
-                <option value="Libra">Libra</option>
-                <option value="Caja">Caja</option>
+              <select class="form-select" id="disponible" name="disponible">
+                <option value="true" selected>Sí</option>
+                <option value="false">No</option>
               </select>
             </div>
 
@@ -146,7 +143,7 @@
                 <tr>
                   <th scope="col"><i class="fas fa-drumstick-bite"></i> <span class="d-none d-sm-inline">Producto</span></th>
                   <th class="d-none d-md-table-cell" scope="col"><i class="fas fa-tag"></i> Categoría</th>
-                  <th class="d-none d-lg-table-cell" scope="col"><i class="fas fa-dollar-sign"></i> Compra</th>
+                  <th class="d-none d-lg-table-cell" scope="col"><i class="fas fa-dollar-sign"></i> Costo</th>
                   <th scope="col"><i class="fas fa-tags"></i> <span class="d-none d-sm-inline">Venta</span></th>
                   <th class="d-none d-xl-table-cell" scope="col"><i class="fas fa-layer-group"></i> Stock</th>
                   <th scope="col"><i class="fas fa-toggle-on"></i> Estado</th>
@@ -412,8 +409,12 @@
             </div>
             <div class="row g-3 mb-3">
               <div class="col-6">
-                <label class="form-label">Precio de Compra</label>
-                <input type="number" class="form-control" name="precio_compra" min="0" step="100">
+                <label class="form-label">Tipo de Producto</label>
+                <select class="form-select" name="tipo_producto">
+                  <option value="PREPARADO">Preparado</option>
+                  <option value="DIRECTO">Directo</option>
+                  <option value="ELABORADO">Elaborado</option>
+                </select>
               </div>
               <div class="col-6">
                 <label class="form-label">Precio de Venta</label>
@@ -426,12 +427,10 @@
                 <input type="number" class="form-control" name="stock_minimo" min="0">
               </div>
               <div class="col-6">
-                <label class="form-label">Unidad</label>
-                <select class="form-select" name="unidad">
-                  <option value="Unidad">Unidad</option>
-                  <option value="Kg">Kg</option>
-                  <option value="Libra">Libra</option>
-                  <option value="Caja">Caja</option>
+                <label class="form-label">Disponible</label>
+                <select class="form-select" name="disponible">
+                  <option value="true">Sí</option>
+                  <option value="false">No</option>
                 </select>
               </div>
             </div>

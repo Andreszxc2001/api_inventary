@@ -19,6 +19,15 @@ export const RECURSOS = {
     clientes:   { modulo: 'clientes',      opcion: 'manage_clients'      },
     proveedores:{ modulo: 'proveedores',   opcion: 'manage_suppliers'    },
     inventario: { modulo: 'inventario',    opcion: 'manage_items'      },
+    articulos:  { modulo: 'inventario',    opcion: 'manage_items'      },
+    categorias: { modulo: 'inventario',    opcion: 'manage_categories' },
+    unidades:   { modulo: 'inventario',    opcion: 'manage_units'      },
+    productos:  { modulo: 'inventario',    opcion: 'manage_products'   },
+    recetas:    { modulo: 'inventario',    opcion: 'manage_recipes'    },
+    movimientos:{ modulo: 'inventario',    opcion: 'manage_movements'  },
+    movimientos_inventario: { modulo: 'inventario', opcion: 'manage_movements' },
+    compras:    { modulo: 'compras',       opcion: 'manage_purchases'  },
+    caja:       { modulo: 'caja',          opcion: 'manage_cash'       },
     ventas:     { modulo: 'ventas',        opcion: 'manage_sales'      },
     reportes:   { modulo: 'reportes',      opcion: 'view_reports'      }
 };
@@ -39,7 +48,28 @@ export const ACCIONES = {
     detalle_actualizar: 'update',
     detalle_eliminar:   'delete',
     detalle_obtener:    'read',
-    detalle_listar:     'read'
+    detalle_listar:     'read',
+    ajustar_stock:      'update',
+    receta_obtener:     'read',
+    receta_listar:      'read',
+    receta_guardar:     'update',
+    receta_crear:       'create',
+    receta_editar:      'update',
+    receta_eliminar:    'delete',
+    recibir:            'update',
+    confirmar:          'update',
+    cancelar:           'update',
+    pago_crear:         'create',
+    pago_obtener:       'read',
+    pago_listar:        'read',
+    turno_abrir:        'create',
+    turno_cerrar:       'update',
+    turno_obtener:      'read',
+    turno_listar:       'read',
+    movimiento_crear:   'create',
+    movimiento_obtener: 'read',
+    movimiento_listar:  'read',
+    resumen:            'read'
 };
 
 //------------------------------------//

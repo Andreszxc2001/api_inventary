@@ -24,6 +24,15 @@ Marca las casillas a medida que avances. Este archivo vive junto al código para
 - [x] Headers de seguridad en todas las respuestas + preflight OPTIONS
 - [x] Sin fuga de errores internos en las rutas (`errorResponse` en `router.js`)
 - [x] Build verificado con `npx wrangler deploy --dry-run` (OK)
+- [x] **MODULO INVENTARIO**: CRUD de `articulos`, `categorias`, `unidades_medida`; ajustes de stock (`AJUSTE_ENTRADA`, `AJUSTE_SALIDA`, `MERMA`) y consulta global de `movimientos_inventario` (`Model_articulos`, `Model_categorias`, `Model_unidades`, `Controller_articulos`, `Controller_categorias`, `Controller_unidades`, `Controller_movimientos`, `Services/inventario.js`)
+- [x] **MODULO PRODUCTOS + RECETAS**: CRUD de `productos` (`PREPARADO`, `DIRECTO`, `ELABORADO`), recetas en `detalle_producto`, costo de preparacion y produccion a stock (`Model_productos`, `Controller_productos`)
+- [x] **MODULO COMPRAS**: CRUD, recepcion con lotes/FEFO, costo promedio ponderado, movimientos y cancelacion (`Model_compras`, `Controller_compras`)
+- [x] **MODULO VENTAS**: creacion con detalle/pagos, confirmacion con descuento de receta, cancelacion con reposicion y registro de pagos (`Model_ventas`, `Controller_ventas`)
+- [x] **MODULO CAJA**: CRUD de cajas, apertura/cierre de turnos, movimientos y resumen (`Model_caja`, `Controller_caja`)
+- [x] Rutas registradas en `src/config/core/router.js`: `/api/articulos`, `/api/inventario` (alias), `/api/categorias`, `/api/unidades`, `/api/productos`, `/api/compras`, `/api/ventas`, `/api/caja`, `/api/movimientos-inventario`
+- [x] Prueba E2E contra Supabase: 27/27 pasos (categorias, unidades, articulos, recetas, compras/recepcion, ajustes, ventas/confirmacion/cancelacion, pagos, caja/turnos/movimientos), datos temporales eliminados
+- [ ] RBAC: faltan en Supabase los modulos/opciones `compras`, `caja` y opciones de inventario (`manage_categories`, `manage_units`, `manage_products`, `manage_recipes`, `manage_movements`); hoy solo funciona el rol `Administrador` (bypass). Sembrar permisos para roles no admin
+- [ ] Transacciones: Supabase/PostgREST no expone transacciones multi-tabla sin RPC; recepcion de compras y confirmacion de ventas son secuenciales (riesgo de aplicacion parcial si falla un paso intermedio)
 - [ ] **Ejecutar `src/config/db.sql` en el SQL Editor de Supabase** (paso pendiente en el usuario)
 - [ ] **`test/` no corre: `@cloudflare/vitest-pool-workers@0.22.0` exige `vitest ^4.1.0` (el proyecto tiene `~5.0.1`) y ya no exporta `./config`**
 
