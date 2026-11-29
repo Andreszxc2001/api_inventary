@@ -25,7 +25,7 @@
         <ol class="breadcrumb">
           <li class="breadcrumb-item"><a href="../../dashboard.html"><i class="fa-solid fa-house"></i> Inicio</a></li>
           <li class="breadcrumb-item"><a href="../view_config.html"><i class="fa-solid fa-gear"></i> Configuración</a></li>
-          <li class="breadcrumb-item active"><span><i class="fa-solid fa-diagram-project"></i> Asignar por rol</span></li>
+          <li class="breadcrumb-item active"><span><i class="fa-solid fa-diagram-project"></i> Permisos por rol</span></li>
         </ol>
       </nav>
     </div>
@@ -35,111 +35,77 @@
     <div class="alert alert-info d-flex gap-2">
       <i class="fa-solid fa-circle-info mt-1"></i>
       <div>
-        Cada fila es una asignación <strong>Rol → Módulo → Opción → Permiso</strong>.
-        La tabla <code>rpmos</code> tiene llave compuesta por los cuatro ids.
-        Los permisos marcados para un rol son los que devuelve
-        <code>/api/auth/me</code> en <code>credenciales</code>.
+        Cada rol tiene su propia matriz <strong>Módulo → Opción → Permiso</strong>.
+        Usa <strong>Editar</strong> para marcar lo que puede ver, crear, editar o borrar;
+        <strong>Revocar</strong> quita todos sus permisos. Los cambios se guardan con borrado lógico.
       </div>
     </div>
 
-    <div class="row g-3">
-
-      <!-- ================= Formulario ================= -->
-      <div class="col-12 col-xl-4">
-        <div class="card rounded-4">
-          <div class="card-body">
-            <h5 class="card-title mb-4"><i class="fa-solid fa-plus"></i> Nueva asignación</h5>
-
-            <form id="form-rpmo" class="needs-validation" novalidate>
-              <div class="mb-3">
-                <label for="id_rol" class="form-label"><i class="fa-solid fa-user-shield"></i> Rol</label>
-                <select class="form-select" id="id_rol" name="id_rol" required>
-                  <option value="">Cargando roles...</option>
-                </select>
-                <div class="invalid-feedback">Selecciona un rol</div>
-              </div>
-
-              <div class="mb-3">
-                <label for="id_modulo" class="form-label"><i class="fa-solid fa-cubes"></i> Módulo</label>
-                <select class="form-select" id="id_modulo" name="id_modulo" required>
-                  <option value="">Cargando módulos...</option>
-                </select>
-                <div class="invalid-feedback">Selecciona un módulo</div>
-              </div>
-
-              <div class="mb-3">
-                <label for="id_opcion" class="form-label"><i class="fa-solid fa-code-compare"></i> Opción</label>
-                <select class="form-select" id="id_opcion" name="id_opcion" required>
-                  <option value="">Selecciona un módulo primero</option>
-                </select>
-                <div class="form-text">Solo se muestran las opciones del módulo elegido</div>
-                <div class="invalid-feedback">Selecciona una opción</div>
-              </div>
-
-              <div class="mb-3">
-                <label for="id_permiso" class="form-label"><i class="fa-solid fa-key"></i> Permiso</label>
-                <select class="form-select" id="id_permiso" name="id_permiso" required>
-                  <option value="">Cargando permisos...</option>
-                </select>
-                <div class="invalid-feedback">Selecciona un permiso</div>
-              </div>
-
-              <div class="d-flex gap-2">
-                <button type="submit" class="btn btn-primary flex-fill">
-                  <i class="fas fa-save me-2"></i>Asignar
-                </button>
-                <button type="reset" class="btn btn-secondary flex-fill">
-                  <i class="fas fa-times me-2"></i>Limpiar
-                </button>
+    <div class="card rounded-4">
+      <div class="card-body">
+        <div class="row align-items-center mb-3">
+          <div class="col-12 col-md-7">
+            <h5 class="card-title mb-0">
+              <i class="fas fa-user-shield"></i> Roles
+              <small class="text-muted d-block d-sm-inline" id="contador">Cargando...</small>
+            </h5>
+          </div>
+          <div class="col-12 col-md-5 mt-2 mt-md-0">
+            <form id="form-buscar" class="d-flex">
+              <div class="input-group">
+                <input type="search" class="form-control" id="input-buscar" placeholder="Buscar rol...">
+                <button class="btn btn-primary" type="submit"><i class="fas fa-search"></i></button>
               </div>
             </form>
           </div>
         </div>
-      </div>
 
-      <!-- ================= Listado ================= -->
-      <div class="col-12 col-xl-8">
-        <div class="card rounded-4">
-          <div class="card-body">
-            <div class="row align-items-center mb-3">
-              <div class="col-12 col-md-7">
-                <h5 class="card-title mb-0">
-                  <i class="fas fa-diagram-project"></i> Asignaciones
-                  <small class="text-muted d-block d-sm-inline" id="contador">Cargando...</small>
-                </h5>
-              </div>
-              <div class="col-12 col-md-5 mt-2 mt-md-0">
-                <form id="form-buscar" class="d-flex">
-                  <div class="input-group">
-                    <input type="search" class="form-control" id="input-buscar" placeholder="Buscar asignación...">
-                    <button class="btn btn-primary" type="submit"><i class="fas fa-search"></i></button>
-                  </div>
-                </form>
-              </div>
-            </div>
-
-            <div class="table-responsive">
-              <table class="table table-striped table-hover align-middle">
-                <thead>
-                  <tr>
-                    <th scope="col"><i class="fa-solid fa-user-shield"></i> <span class="d-none d-sm-inline">Rol</span></th>
-                    <th scope="col" class="d-none d-lg-table-cell"><i class="fa-solid fa-cubes"></i> <span class="d-none d-sm-inline">Módulo</span></th>
-                    <th scope="col"><i class="fa-solid fa-code-compare"></i> <span class="d-none d-sm-inline">Opción</span></th>
-                    <th scope="col" class="d-none d-lg-table-cell"><i class="fa-solid fa-key"></i> <span class="d-none d-sm-inline">Permiso</span></th>
-                    <th class="text-center" scope="col"><i class="fas fa-tools"></i> <span class="d-none d-sm-inline">Acciones</span></th>
-                  </tr>
-                </thead>
-                <tbody id="tbody-rpmo">
-                  <tr><td colspan="5" class="table-state"><span class="spinner-border spinner-border-sm"></span></td></tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
+        <div class="table-responsive">
+          <table class="table table-striped table-hover align-middle">
+            <thead>
+              <tr>
+                <th scope="col"><i class="fa-solid fa-user-shield"></i> <span class="d-none d-sm-inline">Rol</span></th>
+                <th scope="col" class="d-none d-lg-table-cell"><i class="fa-solid fa-align-left"></i> <span class="d-none d-sm-inline">Descripción</span></th>
+                <th scope="col" class="text-center"><i class="fa-solid fa-key"></i> <span class="d-none d-sm-inline">Permisos</span></th>
+                <th class="text-center" scope="col"><i class="fas fa-tools"></i> <span class="d-none d-sm-inline">Acciones</span></th>
+              </tr>
+            </thead>
+            <tbody id="tbody-rpmo">
+              <tr><td colspan="4" class="table-state"><span class="spinner-border spinner-border-sm"></span></td></tr>
+            </tbody>
+          </table>
         </div>
       </div>
-
     </div>
+
   </main>
+
+  <!-- ================= Modal de permisos por rol ================= -->
+  <div class="modal fade" id="modal-permisos" tabindex="-1" aria-labelledby="modal-permisos-titulo" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="modal-permisos-titulo">
+            <i class="fa-solid fa-key me-2"></i>Permisos de <span id="modal-rol"></span>
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <div class="modal-body">
+          <div class="alert alert-light border small mb-3">
+            <span class="badge bg-success">Actual</span> = acceso que ya tiene el rol ·
+            <span class="badge bg-secondary">Falta</span> = acceso disponible para agregar.
+          </div>
+          <div id="modal-matriz"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="button" class="btn btn-primary" id="btn-guardar-permisos">
+            <i class="fas fa-save me-2"></i>Guardar permisos
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <script src="../../assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
   <script src="../../assets/js/config.js"></script>

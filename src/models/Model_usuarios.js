@@ -2,12 +2,13 @@
 // MODEL USUARIOS
 //---------------------------------
 import { Supabase } from "../Services/supabase.js";
+import { ValidationError } from "../config/config/errors.js";
 
 export class Usuario
 {
-    constructor(env, token = null)
+    constructor(env, token = null, usarServicio = false)
     {
-        this.db = new Supabase(env, token);
+        this.db = new Supabase(env, token, usarServicio);
     }
 
     //------------------------------
@@ -93,7 +94,9 @@ export class Usuario
     //------------------------------
     async consultarPorEmail(email)
     {
-        const { data: resultado, error } = await this.db.consultar('usuarios', { email }, null, 1, '*');
+        const { data: resultado, error } = await this.db.consultar(
+            'usuarios', { email, fecha_eliminacion: null }, null, 1, '*'
+        );
 
         if (error || !resultado || resultado.length === 0)
         {
@@ -108,14 +111,18 @@ export class Usuario
     //------------------------------
     async actualizar(array)
     {
-        const { data, error } = await this.db.actualizar('usuarios', 'id_usuario', array.id_usuario, array);
+        //id_usuario es GENERATED ALWAYS: va en el WHERE, nunca en el SET
+        const { id_usuario, ...cuerpo } = array;
+        const { error } = await this.db.actualizar('usuarios', 'id_usuario', id_usuario, cuerpo);
 
         if (error)
         {
-            return false;
+            throw new ValidationError("Supabase rechazo la actualizacion: " + error.message);
         }
 
-        return data && data.length > 0 ? data[0].id_usuario : false;
+        //Con RLS, PostgREST puede devolver 0 filas en el .select() posterior
+        //aunque el UPDATE si se aplico. Sin error, el id enviado es suficiente.
+        return id_usuario;
     }
 
     //------------------------------

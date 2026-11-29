@@ -41,7 +41,14 @@ export const Controller_usuarios =
                 case "insertar":
                 {
                     const datos = limpiarUsuario(entrada);
-                    validarObligatorios(datos, ["nombre", "email"]);
+                    validarObligatorios(datos, ["nombre", "email", "id_rol"]);
+
+                    datos.id_rol = idValido(datos.id_rol);
+
+                    if (!datos.id_rol)
+                    {
+                        throw new ValidationError("El campo id_rol debe ser un entero positivo");
+                    }
 
                     if (!entrada.password)
                     {
@@ -63,6 +70,11 @@ export const Controller_usuarios =
                         throw new ValidationError(creadoAuth.message || "Error al crear el usuario en Supabase Auth");
                     }
 
+                    if (!creadoAuth.auth_id)
+                    {
+                        throw new ValidationError("Supabase Auth no devolvio el id del usuario");
+                    }
+
                     //Paso 2: guardar solo los datos de perfil en la tabla
                     datos.auth_id = creadoAuth.auth_id;
                     datos.estado_verificacion = datos.estado_verificacion || "VERIFICADO";
@@ -72,8 +84,15 @@ export const Controller_usuarios =
 
                     if (!id)
                     {
-                        //Si falla la tabla, revertir el auth creado (opcional)
-                        throw new ValidationError("Error al crear el perfil del usuario");
+                        //Si falla la tabla, revertir el auth creado para no dejarlo huerfano
+                        const revertido = await auth.eliminar_usuario_auth(creadoAuth.auth_id);
+
+                        if (!revertido.success)
+                        {
+                            throw new ValidationError("Error al crear el perfil; el acceso en Auth quedo activo");
+                        }
+
+                        throw new ValidationError("Error al crear el perfil del usuario; se reverto el acceso en Auth");
                     }
 
                     return ok(201, "Usuario creado correctamente", {
@@ -92,33 +111,23 @@ export const Controller_usuarios =
                     {
                         const existente = await modelo.consultarPorEmail(datos.email);
 
-                        if (existente && existente.id_usuario !== datos.id_usuario)
+                        if (existente && String(existente.id_usuario) !== String(datos.id_usuario))
                         {
                             throw new ValidationError("Ya existe un usuario con ese email");
                         }
                     }
 
-                    const actual = await modelo.consultar(datos.id_usuario);
-
-                    //Paso 1: sincronizar email/password en Supabase Auth
-                    if (actual?.auth_id && (entrada.password || (datos.email && datos.email !== actual.email)))
-                    {
-                        const resultadoAuth = await auth.actualizar_usuario_auth(actual.auth_id, {
-                            email: datos.email && datos.email !== actual.email ? datos.email : null,
-                            password: entrada.password || null
-                        });
-
-                        if (!resultadoAuth.success)
-                        {
-                            throw new ValidationError(resultadoAuth.message || "Error al actualizar en Supabase Auth");
-                        }
-                    }
-
+                    //La edicion solo toca el perfil en public.usuarios.
+                    //Auth NO se modifica aqui: email/password se gestionan aparte.
                     delete datos.password;
 
                     //Paso 2: actualizar datos de perfil
                     datos.actualizado_por = actorId;
-                    const id = await modelo.actualizar(datos);
+
+                    //RBAC ya se valido arriba: el perfil editado puede ser de otro
+                    //usuario, por lo que la escritura usa service key y no el JWT.
+                    const modeloAdmin = new Usuario(env, null, true);
+                    const id = await modeloAdmin.actualizar(datos);
 
                     if (!id)
                     {
@@ -135,6 +144,19 @@ export const Controller_usuarios =
                     if (!id)
                     {
                         throw new ValidationError("El campo id_usuario es obligatorio");
+                    }
+
+                    //El borrado de la tabla es logico; Auth tambien debe dejar de aceptar login
+                    const actual = await modelo.consultar(id);
+
+                    if (actual?.auth_id)
+                    {
+                        const baneado = await auth.actualizar_usuario_auth(actual.auth_id, { estado: "Inactivo" });
+
+                        if (!baneado.success)
+                        {
+                            throw new ValidationError(baneado.message || "No se pudo desactivar el acceso en Auth");
+                        }
                     }
 
                     const resultado = await modelo.eliminar(id, actorId);
@@ -209,6 +231,24 @@ function limpiarUsuario(body)
     }
 
     return datos;
+}
+
+function idValido(valor)
+{
+    if (valor === undefined || valor === null || valor === "")
+    {
+        return null;
+    }
+
+    const texto = String(valor).trim();
+
+    if (!/^\d+$/.test(texto))
+    {
+        return null;
+    }
+
+    const numero = Number(texto);
+    return numero > 0 ? numero : null;
 }
 
 function validarObligatorios(datos, campos)

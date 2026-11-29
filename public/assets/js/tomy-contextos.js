@@ -57,48 +57,6 @@
             noHace: ['No crea ni anula ventas', 'No exporta CSV desde aquí', 'No actualiza automáticamente'],
             sugerencias: ['¿Qué muestra el panel?', '¿Cómo interpreto el margen?', '¿Por qué no veo mis ventas?']
         },
-        'ventas/pos.html': {
-            titulo: 'Punto de venta (POS)',
-            modulo: 'Ventas',
-            resumen: 'Venta rápida en mostrador: busca productos, arma el carrito, elige servicio y cliente, cobra con pagos mixtos e imprime el ticket.',
-            pasos: [
-                'Busca un producto con F2 por nombre o usa F4 para leer código de barras y Enter.',
-                'Agrega productos desde la grilla o por búsqueda; el stock agotado aparece deshabilitado.',
-                'Ajusta cantidades con + y −, quita líneas o limpia el carrito completo.',
-                'Elige tipo de servicio: MOSTRADOR, DOMICILIO, MESA u otro soportado; si es domicilio escribe la dirección.',
-                'Selecciona el cliente del datalist o crea uno rápido desde el botón correspondiente.',
-                'Pulsa «Cobrar» (Ctrl+Enter), revisa el resumen y registra uno o varios pagos que sumen exactamente el total.',
-                'Confirma: se crea la venta, se confirma, se paga y se abre el ticket para imprimir.',
-                'Si solo quieres enviar a cocina sin cobrar, usa «Enviar a cocina sin cobrar»: confirma el inventario, deja la venta en CONFIRMADO y no registra pagos.'
-            ],
-            campos: ['Buscador y código de barras', 'Categorías', 'Carrito', 'tipo-servicio', 'id-mesa', 'cliente', 'direccion', 'observaciones', 'Subtotal, descuento, impuesto y total', 'Modal de pagos'],
-            acciones: [
-                'GET /api/productos',
-                'GET /api/ventas?action=buscar_productos',
-                'GET /api/clientes',
-                'GET /api/mesas',
-                'GET /api/ventas?action=turno_actual',
-                'POST /api/clientes action=crear',
-                'POST /api/caja action=turno_abrir',
-                'POST /api/ventas action=crear|pagar',
-                'GET /api/ventas?action=ticket'
-            ],
-            errores: [
-                'Sin turno de caja abierto no se puede cobrar: se intenta abrir el primer turno con saldo inicial 0.',
-                'La suma de los pagos debe ser igual al total; el cambio es solo informativo.',
-                'El cliente debe elegirse de la lista, no basta con escribir texto libre.',
-                'Mesa y domicilio exigen sus datos correspondientes.',
-                'Si falla el pago después de crear la venta, la venta queda creada/confirmada y debe revisarse en el listado.'
-            ],
-            consejos: [
-                'Los resultados de búsqueda remota se pintan, pero para agregarlos el producto debe estar en el catálogo cargado.',
-                'El botón de imprimir llama al navegador; no imprime automáticamente.',
-                'Si el servicio es Mesa, el cliente se resuelve como Consumidor Final desde la BD; no depende del id.',
-                'No genera voucher PDF: para eso abre el detalle de la venta.'
-            ],
-            noHace: ['No genera voucher en PDF', 'No edita ventas', 'No guarda el cambio entregado', 'No abre turno con saldo distinto de 0'],
-            sugerencias: ['¿Cómo cobro una venta?', '¿Qué hago si no hay turno de caja?', '¿Cómo envío un pedido a cocina?']
-        },
         'ventas/crear_venta.html': {
             titulo: 'Nueva venta',
             modulo: 'Ventas',
@@ -128,7 +86,7 @@
                 'Si el servidor no devuelve id_venta, el alta se considera fallida.'
             ],
             consejos: [
-                'Esta pantalla usa un solo pago igual al total; para pagos mixtos usa el POS.',
+                'Esta pantalla usa un solo pago igual al total; no admite pagos mixtos.',
                 'Aquí no se valida stock al agregar: el backend lo descuenta al registrar.',
                 'No crea clientes ni cajas; solo los busca y enlaza a crear caja.'
             ],
@@ -438,7 +396,7 @@
                 'La pagina muestra el primer turno abierto devuelto por el API.'
             ],
             consejos: [
-                'El POS intenta abrir turno automáticamente con saldo inicial 0 si no hay uno abierto.',
+                'La pantalla de caja no abre turnos automáticamente: usa «Abrir turno» con el saldo inicial real.',
                 'No hay actualización automática: usa «Actualizar».',
                 'El cierre Z se imprime con el navegador.'
             ],
@@ -467,7 +425,7 @@
             consejos: [
                 'Los detalles sugeridos son preferencia_mesa, alergias, cumpleanos, descuento_frecuente, preferencia_contacto y notas.',
                 'El buscador de esta página no consulta action=buscar: filtra en memoria.',
-                'Los clientes se pueden seleccionar después desde el POS o la venta manual.'
+                'Los clientes se pueden seleccionar después desde «Nueva venta».'
             ],
             noHace: ['No restaura eliminados', 'No valida duplicados de documento', 'No exporta la lista'],
             sugerencias: ['¿Cómo creo un cliente?', '¿Qué son los detalles del cliente?', '¿Cómo elimino un cliente?']
@@ -561,7 +519,7 @@
             campos: ['Buscar mesa o pedido', 'Filtro de estado', 'Tarjetas de mesa', 'Modal mesa', 'Modal pedido', 'Modal mover', 'Modal eliminar'],
             acciones: [
                 'GET /api/mesas?action=mapa',
-                'GET /api/productos',
+                'GET /api/ventas?action=buscar_productos',
                 'POST /api/mesas action=crear|editar|eliminar|liberar|reservar|cambiar_mesa',
                 'POST /api/ventas action=crear con tipo_servicio=MESA'
             ],
@@ -569,10 +527,10 @@
                 'Solo se abre pedido si la mesa está activa, disponible, sin venta abierta y tienes permiso ventas.create.',
                 'Cantidad del pedido debe ser entera y mayor que 0.',
                 'No se puede eliminar una mesa con venta abierta.',
-                'Si no hay productos activos, el modal de pedido no abre.'
+                'El buscador de productos necesita al menos 2 caracteres; sin resultados no se puede agregar una línea.'
             ],
             consejos: [
-                'El modal de pedido agrega un solo producto por envío.',
+                'El modal de pedido admite varios productos: busca, ajusta cantidad/notas por línea y usa «Agregar al pedido».',
                 '«Reservar» solo cambia el estado: no guarda nombre ni hora de reserva.',
                 'Las tarjetas muestran minutos del pedido; en rojo cuando supera 15 minutos.',
                 'Cobrar y cerrar la venta se hace desde Ventas, no desde el mapa.'
@@ -600,7 +558,7 @@
                 'Si falla un cambio de estado, se muestra el error y se recarga el tablero.'
             ],
             consejos: [
-                'Los pedidos llegan desde el POS o desde Mesas cuando se envían a cocina.',
+                'Los pedidos llegan desde Mesas cuando se confirma el inventario y se envían a cocina.',
                 'El enlace a Mesas depende del permiso mesas.read.',
                 'No imprime comandas automáticamente.'
             ],

@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <title>Matriz de accesos | Noventra</title>
+
+  <link rel="icon" type="image/png" sizes="32x32" href="../../assets/img/favicon/favicon-32x32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="../../assets/img/favicon/apple-icon-180x180.png">
+  <link rel="manifest" href="../../assets/img/favicon/manifest.json">
+  <script src="https://kit.fontawesome.com/3140323153.js" crossorigin="anonymous"></script>
+
+  <link href="../../assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+  <link href="../../assets/vendor/bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
+  <link href="../../assets/vendor/boxicons/css/boxicons.min.css" rel="stylesheet">
+  <link href="../../assets/css/app.css" rel="stylesheet">
+</head>
+
+<body data-pagina="accesos" data-menu="config" data-pagina-actual="accesos-matriz">
+  <main id="main" class="main">
+
+    <div class="pagetitle">
+      <h1 class="fs-3 fs-md-2 fs-lg-1 mb-2"><i class="fa-solid fa-shield-halved"></i> Matriz de accesos</h1>
+      <nav>
+        <ol class="breadcrumb">
+          <li class="breadcrumb-item"><a href="../../dashboard.html"><i class="fa-solid fa-house"></i> Inicio</a></li>
+          <li class="breadcrumb-item"><a href="../view_config.html"><i class="fa-solid fa-gear"></i> Configuración</a></li>
+          <li class="breadcrumb-item active"><span><i class="fa-solid fa-shield-halved"></i> Roles y permisos</span></li>
+        </ol>
+      </nav>
+    </div>
+
+    <div id="alertas"></div>
+
+    <div class="alert alert-info d-flex gap-2">
+      <i class="fa-solid fa-circle-info mt-1"></i>
+      <div>
+        Los módulos y opciones vienen del catálogo
+        <code>assets/js/catalogo_permisos.json</code> y se siembran en Supabase con la migración 022.
+        Cada casilla es un registro <code>Rol → Módulo → Opción → Permiso</code>.
+        El usuario se crea en Supabase Auth y se vincula a un rol desde
+        <a href="../users/create.html">Crear usuario</a>.
+      </div>
+    </div>
+
+    <div class="row g-3 mb-3">
+      <div class="col-12 d-flex justify-content-end">
+        <button type="button" class="btn btn-outline-primary" id="btn-sincronizar">
+          <i class="fa-solid fa-rotate me-2"></i>Sincronizar catálogo con Supabase
+        </button>
+      </div>
+    </div>
+
+    <div class="row g-3">
+
+      <!-- ================= Nuevo rol ================= -->
+      <div class="col-12 col-xl-4">
+        <div class="card rounded-4">
+          <div class="card-body">
+            <h5 class="card-title mb-4"><i class="fa-solid fa-plus"></i> Nuevo rol</h5>
+
+            <form id="form-rol" class="needs-validation" novalidate>
+              <div class="mb-3">
+                <label for="nombre_rol" class="form-label"><i class="fa-solid fa-user-shield"></i> Nombre del rol</label>
+                <input type="text" class="form-control" id="nombre_rol" name="nombre_rol" maxlength="100" required>
+                <div class="invalid-feedback">Escribe el nombre del rol</div>
+              </div>
+
+              <div class="mb-3">
+                <label for="descripcion" class="form-label"><i class="fa-solid fa-align-left"></i> Descripción</label>
+                <textarea class="form-control" id="descripcion" name="descripcion" rows="2"></textarea>
+              </div>
+
+              <button type="submit" class="btn btn-primary w-100" id="btn-crear-rol">
+                <i class="fas fa-save me-2"></i>Crear rol
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= Matriz ================= -->
+      <div class="col-12 col-xl-8">
+        <div class="card rounded-4">
+          <div class="card-body">
+            <div class="row align-items-center mb-3">
+              <div class="col-12 col-md-6">
+                <h5 class="card-title mb-0"><i class="fa-solid fa-table-list"></i> Permisos por rol</h5>
+              </div>
+              <div class="col-12 col-md-6 mt-2 mt-md-0">
+                <label for="id_rol" class="form-label visually-hidden">Rol</label>
+                <select class="form-select" id="id_rol" required>
+                  <option value="">Cargando roles...</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="table-responsive">
+              <table class="table table-striped table-hover align-middle">
+                <thead>
+                  <tr>
+                    <th scope="col"><i class="fa-solid fa-cubes"></i> Módulo</th>
+                    <th scope="col"><i class="fa-solid fa-code-compare"></i> Opción</th>
+                    <th class="text-center" scope="col"><i class="fa-solid fa-eye"></i> Ver</th>
+                    <th class="text-center" scope="col"><i class="fa-solid fa-plus"></i> Crear</th>
+                    <th class="text-center" scope="col"><i class="fa-solid fa-pen"></i> Editar</th>
+                    <th class="text-center" scope="col"><i class="fa-solid fa-trash"></i> Borrar</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-matriz">
+                  <tr><td colspan="6" class="table-state"><span class="spinner-border spinner-border-sm"></span></td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="d-flex justify-content-end mt-3">
+              <button type="button" class="btn btn-primary" id="btn-guardar">
+                <i class="fas fa-save me-2"></i>Guardar permisos del rol
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <script src="../../assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="../../assets/js/config.js"></script>
+  <script src="../../assets/js/api.js"></script>
+  <script src="../../assets/js/layout.js"></script>
+  <script src="../../assets/js/app.js"></script>
+  <script src="../../assets/js/pages/accesos.js"></script>
+  <script>Layout.init();</script>
+</body>
+</html>

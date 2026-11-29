@@ -1,12 +1,11 @@
 /**
  * ============================================================
- *  RPMO - Rol / Modulo / Opcion / Permiso
+ *  RPMO - Permisos por rol (vista por roles)
  * ============================================================
  *  Entidad: /api/rpmo
- *
- *  No se usa Crud.init porque rpmo tiene llave compuesta
- *  (id_rol, id_modulo, id_opcion, id_permiso): no hay un solo
- *  id por fila. El POST de eliminar recibe los cuatro.
+ *  La tabla muestra ROLES; cada rol abre un modal con su matriz
+ *  Módulo -> Opción -> Permiso. El guardado usa `asignaciones`
+ *  (array), que es el contrato real del controlador y de la RPC.
  * ============================================================
  */
 (function () {
@@ -18,116 +17,111 @@
     let modulos = [];
     let opciones = [];
     let permisos = [];
-    let cache = [];
+    let asignaciones = [];
+    let rolActivo = null;
+
+    function modalPermisos() {
+        return bootstrap.Modal.getOrCreateInstance(document.getElementById('modal-permisos'));
+    }
 
     //---------------------------------------------------------//
     // Catalogos
     //---------------------------------------------------------//
     async function cargarCatalogos() {
-        const tareas = [
-            ['roles', 'usuarios'], // placeholder, se reemplaza
-        ];
-        void tareas;
+        try {
+            const [r, m, o, p] = await Promise.all([
+                API.listar('roles'),
+                API.listar('modulos'),
+                API.listar('opciones'),
+                API.listar('permisos')
+            ]);
 
-        const resultados = await Promise.allSettled([
-            API.listar('roles'),
-            API.listar('modulos'),
-            API.listar('opciones'),
-            API.listar('permisos')
-        ]);
-
-        roles = resultados[0].status === 'fulfilled' ? resultados[0].value : [];
-        modulos = resultados[1].status === 'fulfilled' ? resultados[1].value : [];
-        opciones = resultados[2].status === 'fulfilled' ? resultados[2].value : [];
-        permisos = resultados[3].status === 'fulfilled' ? resultados[3].value : [];
-
-        UI.llenarSelect(
-            document.getElementById('id_rol'),
-            roles.map(function (r) { return { id: r.id_rol, texto: r.nombre_rol }; }),
-            null,
-            roles.length ? 'Selecciona un rol...' : 'No hay roles creados'
-        );
-
-        UI.llenarSelect(
-            document.getElementById('id_modulo'),
-            modulos.map(function (m) { return { id: m.id_modulo, texto: m.nombre_modulo }; }),
-            null,
-            modulos.length ? 'Selecciona un módulo...' : 'No hay módulos creados'
-        );
-
-        UI.llenarSelect(
-            document.getElementById('id_permiso'),
-            permisos.map(function (p) { return { id: p.id_permiso, texto: p.nombre_permiso }; }),
-            null,
-            permisos.length ? 'Selecciona un permiso...' : 'No hay permisos creados'
-        );
-
-        // La opción depende del módulo: se recalcula al cambiar
-        document.getElementById('id_modulo').addEventListener('change', llenarOpciones);
+            roles = Array.isArray(r) ? r : [];
+            modulos = Array.isArray(m) ? m : [];
+            opciones = Array.isArray(o) ? o : [];
+            permisos = Array.isArray(p) ? p : [];
+        } catch (e) {
+            UI.alerta('danger', 'No se pudieron cargar los catálogos: ' + e.message);
+        }
     }
 
-    function llenarOpciones() {
-        const idModulo = document.getElementById('id_modulo').value;
-        const sel = document.getElementById('id_opcion');
+    function esAdminRol(nombre) {
+        return ['admin', 'administrador'].includes(String(nombre || '').trim().toLowerCase());
+    }
 
-        if (!idModulo) {
-            UI.llenarSelect(sel, [], null, 'Selecciona un módulo primero');
-            return;
+    function totalPermisos(idRol, rol) {
+        if (esAdminRol(rol?.nombre_rol)) {
+            return opciones.length * permisos.length;
         }
 
-        const propias = opciones.filter(function (o) {
-            return String(o.id_modulo) === String(idModulo);
-        });
+        return asignaciones.filter(function (a) {
+            return String(a.id_rol) === String(idRol);
+        }).length;
+    }
 
-        UI.llenarSelect(
-            sel,
-            propias.map(function (o) { return { id: o.id_opcion, texto: o.nombre_opcion }; }),
-            null,
-            propias.length ? 'Selecciona una opción...' : 'Este módulo no tiene opciones'
-        );
+    function tieneAsignacion(idRol, idModulo, idOpcion, idPermiso) {
+        //Administrador tiene bypass en el Worker: se muestra todo marcado
+        if (rolActivo?.esAdmin) return true;
+
+        return asignaciones.some(function (a) {
+            return String(a.id_rol) === String(idRol)
+                && String(a.id_modulo) === String(idModulo)
+                && String(a.id_opcion) === String(idOpcion)
+                && String(a.id_permiso) === String(idPermiso);
+        });
     }
 
     //---------------------------------------------------------//
-    // Listado
+    // Listado de roles
     //---------------------------------------------------------//
     function pintar(lista) {
-        cache = lista || [];
         const cuerpo = document.getElementById('tbody-rpmo');
         const contador = document.getElementById('contador');
 
         if (contador) {
-            contador.textContent = '(' + cache.length + ' asignación'
-                + (cache.length === 1 ? '' : 'es') + ')';
+            contador.textContent = '(' + lista.length + ' rol' + (lista.length === 1 ? '' : 'es') + ')';
         }
 
-        if (!cache.length) {
+        if (!lista.length) {
             cuerpo.innerHTML = UI.estadoTabla(
-                'Sin asignaciones',
-                'Usa el formulario para crear la primera',
-                'fa-solid fa-diagram-project'
+                'No hay roles',
+                'Crea los roles en Gestión de roles',
+                'fa-solid fa-user-shield'
             );
             return;
         }
 
-        cuerpo.innerHTML = cache.map(function (a) {
+        const puedeEditar = Layout.tienePermiso('rpmo', 'create');
+        const puedeRevocar = Layout.tienePermiso('rpmo', 'delete');
+
+        cuerpo.innerHTML = lista.map(function (rol) {
+            const total = totalPermisos(rol.id_rol, rol);
+            const nombre = rol.nombre_rol || 'Rol #' + rol.id_rol;
+            const acciones = [];
+
+            if (puedeEditar) {
+                acciones.push('<button class="btn btn-sm btn-primary" title="Editar permisos"'
+                    + ' data-editar="1" data-rol="' + esc(rol.id_rol) + '"'
+                    + ' data-nombre="' + esc(nombre) + '"><i class="fas fa-key me-1"></i>Editar</button>');
+            }
+
+            if (puedeRevocar) {
+                acciones.push('<button class="btn btn-sm btn-outline-danger" title="Revocar todos los permisos"'
+                    + ' data-revocar="1" data-rol="' + esc(rol.id_rol) + '"'
+                    + ' data-nombre="' + esc(nombre) + '"><i class="fas fa-trash me-1"></i>Revocar</button>');
+            }
+
+            if (!acciones.length) {
+                acciones.push('<span class="text-muted">&mdash;</span>');
+            }
+
             return '<tr>'
-                + '<td class="fs-6 text-break"><span class="fw-bold">' + esc(a.nombre_rol || 'Rol #' + a.id_rol) + '</span></td>'
-                + '<td class="fs-6 text-break d-none d-lg-table-cell">' + esc(a.nombre_modulo || 'Módulo #' + a.id_modulo) + '</td>'
-                + '<td class="fs-6 text-break">' + esc(a.nombre_opcion || 'Opción #' + a.id_opcion) + '</td>'
-                + '<td class="fs-6 text-break d-none d-lg-table-cell">'
-                + '  <span class="badge bg-primary-light text-primary">'
-                + '    ' + esc(a.nombre_permiso || 'Permiso #' + a.id_permiso) + '</span></td>'
-                + '<td class="text-center table-actions-nowrap">'
-                + (Layout.tienePermiso('rpmo', 'delete')
-                    ? '<button class="btn btn-sm btn-danger" title="Quitar asignación" data-quitar="1"'
-                      + ' data-rol="' + esc(a.id_rol) + '"'
-                      + ' data-modulo="' + esc(a.id_modulo) + '"'
-                      + ' data-opcion="' + esc(a.id_opcion) + '"'
-                      + ' data-permiso="' + esc(a.id_permiso) + '"'
-                      + ' data-nombre="' + esc(a.nombre_rol || '') + '">'
-                      + '<i class="fas fa-times"></i></button>'
-                    : '<span class="text-muted">&mdash;</span>')
-                + '</td>'
+                + '<td class="fs-6 text-break"><span class="fw-bold">' + esc(nombre) + '</span></td>'
+                + '<td class="fs-6 text-break d-none d-lg-table-cell">' + esc(rol.descripcion || '—') + '</td>'
+                + '<td class="text-center"><span class="badge bg-primary-light text-primary">' + total + '</span></td>'
+                + '<td class="text-center table-actions-nowrap"><div class="btn-group btn-group-sm" role="group">'
+                + acciones.join('')
+                + '</div></td>'
                 + '</tr>';
         }).join('');
     }
@@ -135,8 +129,10 @@
     async function cargar() {
         const cuerpo = document.getElementById('tbody-rpmo');
         UI.cargando(cuerpo, true);
+
         try {
-            pintar(await API.listar('rpmo'));
+            asignaciones = await API.listar('rpmo');
+            pintar(roles);
         } catch (e) {
             UI.alerta('danger', e.message);
             cuerpo.innerHTML = UI.estadoTabla(
@@ -150,101 +146,175 @@
     }
 
     //---------------------------------------------------------//
+    // Modal con la matriz del rol
+    //---------------------------------------------------------//
+    function construirMatriz() {
+        const contenedor = document.getElementById('modal-matriz');
+
+        if (!modulos.length || !opciones.length || !permisos.length) {
+            contenedor.innerHTML = UI.estadoTabla(
+                'Catálogo vacío',
+                'Ejecuta la migración 022 para sembrar módulos, opciones y permisos',
+                'fa-solid fa-triangle-exclamation'
+            );
+            return;
+        }
+
+        contenedor.innerHTML = modulos.map(function (modulo) {
+            const propias = opciones.filter(function (o) {
+                return String(o.id_modulo) === String(modulo.id_modulo);
+            });
+
+            if (!propias.length) return '';
+
+            const filas = propias.map(function (opcion) {
+                const casillas = permisos.map(function (permiso) {
+                    const id = 'chk-' + modulo.id_modulo + '-' + opcion.id_opcion + '-' + permiso.id_permiso;
+                    const marcado = tieneAsignacion(
+                        rolActivo.id_rol, modulo.id_modulo, opcion.id_opcion, permiso.id_permiso
+                    );
+
+                    const estado = marcado
+                        ? '<span class="badge bg-success ms-1">Actual</span>'
+                        : '<span class="badge bg-secondary ms-1">Falta</span>';
+
+                    return '<div class="form-check form-check-inline '
+                        + (marcado ? 'text-success' : 'text-muted') + '"'
+                        + ' title="' + (marcado ? 'Acceso actual del rol' : 'Acceso disponible para agregar') + '">'
+                        + '<input class="form-check-input" type="checkbox" id="' + esc(id) + '"'
+                        + ' data-id-modulo="' + esc(modulo.id_modulo) + '"'
+                        + ' data-id-opcion="' + esc(opcion.id_opcion) + '"'
+                        + ' data-id-permiso="' + esc(permiso.id_permiso) + '"'
+                        + (marcado ? ' checked' : '') + '>'
+                        + '<label class="form-check-label" for="' + esc(id) + '">'
+                        + esc(permiso.nombre_permiso) + estado
+                        + '</label>'
+                        + '</div>';
+                }).join('');
+
+                return '<tr>'
+                    + '<td class="fw-semibold">' + esc(opcion.nombre_opcion) + '</td>'
+                    + '<td>' + casillas + '</td>'
+                    + '</tr>';
+            }).join('');
+
+            return '<div class="card mb-3">'
+                + '<div class="card-header fw-bold"><i class="fa-solid fa-cubes me-2"></i>' + esc(modulo.nombre_modulo) + '</div>'
+                + '<div class="card-body p-0"><div class="table-responsive"><table class="table table-sm mb-0 align-middle">'
+                + '<tbody>' + filas + '</tbody></table></div></div>'
+                + '</div>';
+        }).join('');
+    }
+
+    function abrirModal(boton) {
+        const nombre = boton.dataset.nombre || ('Rol #' + boton.dataset.rol);
+        rolActivo = {
+            id_rol: boton.dataset.rol,
+            nombre: nombre,
+            esAdmin: esAdminRol(nombre)
+        };
+        document.getElementById('modal-rol').textContent = rolActivo.nombre;
+        construirMatriz();
+        modalPermisos().show();
+    }
+
+    async function guardarPermisos() {
+        if (!rolActivo) return;
+
+        const boton = document.getElementById('btn-guardar-permisos');
+        const original = boton.innerHTML;
+        const asignacionesMarcadas = Array.from(
+            document.querySelectorAll('#modal-matriz input[type="checkbox"]:checked'),
+            function (casilla) {
+                return {
+                    id_modulo: Number(casilla.dataset.idModulo),
+                    id_opcion: Number(casilla.dataset.idOpcion),
+                    id_permiso: Number(casilla.dataset.idPermiso)
+                };
+            }
+        );
+
+        boton.disabled = true;
+        boton.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Guardando...';
+
+        try {
+            const respuesta = await API.post('/api/rpmo', {
+                action: 'asignar',
+                id_rol: rolActivo.id_rol,
+                asignaciones: asignacionesMarcadas
+            });
+
+            UI.alerta('success', respuesta.message || 'Permisos del rol actualizados');
+            modalPermisos().hide();
+            await cargar();
+        } catch (e) {
+            UI.alerta('danger', e.message);
+        } finally {
+            boton.disabled = false;
+            boton.innerHTML = original;
+        }
+    }
+
+    async function revocarPermisos(boton) {
+        const nombre = boton.dataset.nombre || ('Rol #' + boton.dataset.rol);
+
+        if (!window.confirm('¿Revocar todos los permisos del rol ' + nombre + '?')) return;
+
+        boton.disabled = true;
+
+        try {
+            const respuesta = await API.post('/api/rpmo', {
+                action: 'eliminar',
+                id_rol: boton.dataset.rol
+            });
+
+            UI.alerta('success', respuesta.message || 'Permisos revocados');
+            await cargar();
+        } catch (e) {
+            UI.alerta('danger', e.message);
+            boton.disabled = false;
+        }
+    }
+
+    //---------------------------------------------------------//
     // INIT
     //---------------------------------------------------------//
     Layout.ready.then(async function () {
         await cargarCatalogos();
 
-        //--------------------------------------------------------//
-        // Crear
-        //--------------------------------------------------------//
-        const form = document.getElementById('form-rpmo');
+        document.getElementById('tbody-rpmo').addEventListener('click', function (event) {
+            const editar = event.target.closest('[data-editar]');
+            const revocar = event.target.closest('[data-revocar]');
 
-        form.addEventListener('submit', async function (event) {
-            event.preventDefault();
-            event.stopPropagation();
-            UI.limpiarAlertas();
-
-            if (!form.checkValidity()) {
-                form.classList.add('was-validated');
+            if (editar) {
+                abrirModal(editar);
                 return;
             }
 
-            const btn = form.querySelector('[type="submit"]');
-            const original = btn.innerHTML;
-            btn.disabled = true;
-            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Asignando...';
-
-            try {
-                const r = await API.post('/api/rpmo', {
-                    action: 'crear',
-                    id_rol: document.getElementById('id_rol').value,
-                    id_modulo: document.getElementById('id_modulo').value,
-                    id_opcion: document.getElementById('id_opcion').value,
-                    id_permiso: document.getElementById('id_permiso').value
-                });
-
-                UI.alerta('success', r.message || 'Permiso asignado correctamente');
-                form.reset();
-                form.classList.remove('was-validated');
-                llenarOpciones();
-                await cargar();
-
-            } catch (e) {
-                UI.alerta('danger', e.message);
-            } finally {
-                btn.disabled = false;
-                btn.innerHTML = original;
+            if (revocar) {
+                void revocarPermisos(revocar);
             }
         });
 
-        //--------------------------------------------------------//
-        // Quitar (llave compuesta)
-        //--------------------------------------------------------//
-        document.getElementById('tbody-rpmo').addEventListener('click', async function (event) {
-            const btn = event.target.closest('[data-quitar]');
-            if (!btn) return;
-
-            const etiqueta = btn.dataset.nombre ? ' del rol ' + btn.dataset.nombre : '';
-
-            if (!window.confirm('¿Quitar esta asignación' + etiqueta + '?')) return;
-
-            btn.disabled = true;
-            try {
-                const r = await API.post('/api/rpmo', {
-                    action: 'eliminar',
-                    id_rol: btn.dataset.rol,
-                    id_modulo: btn.dataset.modulo,
-                    id_opcion: btn.dataset.opcion,
-                    id_permiso: btn.dataset.permiso
-                });
-
-                UI.alerta('success', r.message || 'Asignación eliminada');
-                await cargar();
-
-            } catch (e) {
-                UI.alerta('danger', e.message);
-                btn.disabled = false;
-            }
+        document.getElementById('btn-guardar-permisos').addEventListener('click', function () {
+            void guardarPermisos();
         });
 
-        //--------------------------------------------------------//
-        // Buscador
-        //--------------------------------------------------------//
         const formBuscar = document.getElementById('form-buscar');
         const input = document.getElementById('input-buscar');
 
         function filtrar(termino) {
             const t = termino.trim().toLowerCase();
+
             if (!t) {
-                pintar(cache);
+                pintar(roles);
                 return;
             }
 
-            const lista = cache.filter(function (a) {
-                return ['nombre_rol', 'nombre_modulo', 'nombre_opcion', 'nombre_permiso']
+            const lista = roles.filter(function (rol) {
+                return ['nombre_rol', 'descripcion']
                     .some(function (campo) {
-                        return String(a[campo] || '').toLowerCase().includes(t);
+                        return String(rol[campo] || '').toLowerCase().includes(t);
                     });
             });
 

@@ -22,28 +22,11 @@
     const CFG = global.APP_CONFIG;
 
     //---------------------------------------------------------//
-    // Mapa de permisos: replica permissions.js del Worker
-    // para ocultar lo que el usuario no puede usar.
+    // Mapa de permisos: se lee del catalogo JSON compartido con
+    // el Worker, para no duplicar modulos ni opciones aqui.
     //---------------------------------------------------------//
-    const RECURSOS = {
-        usuarios: { modulo: 'settings', opcion: 'manage_users' },
-        roles: { modulo: 'settings', opcion: 'manage_roles' },
-        permisos: { modulo: 'settings', opcion: 'manage_permissions' },
-        modulos: { modulo: 'settings', opcion: 'manage_modules' },
-        opciones: { modulo: 'settings', opcion: 'manage_options' },
-        rpmo: { modulo: 'settings', opcion: 'manage_rpmo' },
-        tokens: { modulo: 'settings', opcion: 'manage_tokens' },
-        clientes: { modulo: 'clientes', opcion: 'manage_clients' },
-        proveedores: { modulo: 'proveedores', opcion: 'manage_suppliers' },
-        compras: { modulo: 'compras', opcion: 'manage_purchases' },
-        productos: { modulo: 'inventario', opcion: 'manage_items' },
-        inventario: { modulo: 'inventario', opcion: 'manage_items' },
-        ventas: { modulo: 'ventas', opcion: 'manage_sales' },
-        caja: { modulo: 'caja', opcion: 'manage_cash' },
-        mesas: { modulo: 'mesas', opcion: 'manage_tables' },
-        cocina: { modulo: 'cocina', opcion: 'view_kitchen' },
-        reportes: { modulo: 'reportes', opcion: 'view_reports' }
-    };
+    let RECURSOS = {};
+    let CATALOGO = null;
 
     //---------------------------------------------------------//
     // MENU: edita solo este bloque para cambiar la navegacion
@@ -93,7 +76,6 @@
                     {
                         id: 'ventas', icono: 'fa-solid fa-cash-register', texto: 'Ventas',
                         children: [
-                            { id: 'ventas-pos', texto: 'POS', href: 'ventas/pos.html', recurso: 'ventas' },
                             { id: 'ventas-crear', texto: 'Nueva venta', href: 'ventas/crear_venta.html', recurso: 'ventas' },
                             { id: 'ventas', texto: 'Gestionar ventas', href: 'ventas/list_venta.html',  recurso: 'ventas' },
                             { id: 'caja', texto: 'Caja', href: 'caja/view_caja.html', recurso: 'caja' }
@@ -168,6 +150,12 @@
                         children: [
                             { id: 'rpmo-crear', texto: 'Asignar por rol', href: 'admin/rpmo/create.html' }
                         ]
+                    },
+                    {
+                        id: 'accesos', icono: 'fa-solid fa-shield-halved', texto: 'Matriz de accesos', recurso: 'accesos',
+                        children: [
+                            { id: 'accesos-matriz', texto: 'Roles y permisos', href: 'admin/accesos/matriz.html' }
+                        ]
                     }
                 ]
             },
@@ -199,6 +187,30 @@
     let credencialesActuales = {};
 
     //---------------------------------------------------------//
+    // Catalogo: el mismo JSON que usa el Worker. Si falla, el
+    // back sigue protegiendo; aqui solo se ocultan opciones.
+    //---------------------------------------------------------//
+    async function cargarCatalogo() {
+        try {
+            const respuesta = await fetch(RAIZ + 'assets/js/catalogo_permisos.json', { cache: 'no-cache' });
+            if (!respuesta.ok) throw new Error('HTTP ' + respuesta.status);
+
+            CATALOGO = await respuesta.json();
+            RECURSOS = {};
+
+            (CATALOGO.modulos || []).forEach(function (modulo) {
+                (modulo.opciones || []).forEach(function (opcion) {
+                    (opcion.recursos || []).forEach(function (recurso) {
+                        RECURSOS[recurso] = { modulo: modulo.clave, opcion: opcion.clave };
+                    });
+                });
+            });
+        } catch (e) {
+            console.warn('[Layout] No se pudo cargar el catalogo de permisos:', e.message);
+        }
+    }
+
+    //---------------------------------------------------------//
     // Permisos (mismo criterio que functions/rbac.js)
     //---------------------------------------------------------//
     function esAdmin() {
@@ -212,7 +224,7 @@
         if (!recurso) return true;
 
         const ref = RECURSOS[recurso];
-        if (!ref) return true;
+        if (!ref) return false;
 
         const opciones = credencialesActuales[ref.modulo];
         if (!opciones) return false;
@@ -571,6 +583,7 @@
         const paginaActual = body.dataset.paginaActual || '';
 
         RAIZ = rutaRaiz();
+        await cargarCatalogo();
 
         // Usa lo cacheado para pintar de inmediato
         usuarioActual = API.Sesion.usuario();
@@ -633,6 +646,7 @@
         usuario: function () { return usuarioActual; },
         credenciales: function () { return credencialesActuales; },
         tienePermiso: tienePermiso,
+        catalogo: function () { return CATALOGO; },
         actualizarIndicadorCaja: actualizarIndicadorCaja,
         esAdmin: esAdmin,
         nombreRol: nombreRol,

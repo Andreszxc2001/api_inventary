@@ -15,9 +15,16 @@ export class Modulo
     //------------------------------
     // Funcion #1: Obtener modulos
     //------------------------------
-    async obtener()
+    async obtener(filtros = {})
     {
-        return await this.db.consultar('modulos', {}, { columna: 'fecha_creacion', ascendente: true }, null, '*');
+        const { data, error } = await this.db.consultar('modulos', filtros, { columna: 'fecha_creacion', ascendente: true }, null, '*');
+
+        if (error)
+        {
+            return [];
+        }
+
+        return (data || []).filter(modulo => !modulo.fecha_eliminacion);
     }
 
     //------------------------------

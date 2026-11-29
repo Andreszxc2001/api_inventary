@@ -92,11 +92,45 @@ export class Auth
 			return { success: false, message: msg };
 		}
 
+		if (!result.id) {
+			return { success: false, message: "Supabase Auth no devolvio el id del usuario" };
+		}
+
 		return {
 			success: true,
-			auth_id: result.id ?? null,
+			auth_id: result.id,
 			email: result.email ?? email
 		};
+	}
+
+	//========================================================
+	// FUNCION: REVERTIR USUARIO CREADO EN AUTH (rollback)
+	//========================================================
+	async eliminar_usuario_auth(auth_id)
+	{
+		if (!auth_id) {
+			return { success: false, message: "No hay auth_id para revertir" };
+		}
+
+		const config = this.getServiceConfig();
+
+		const response = await fetch(`${config.url}/auth/v1/admin/users/${auth_id}`, {
+			method: "DELETE",
+			headers: {
+				"apikey": config.key,
+				"Authorization": `Bearer ${config.key}`
+			}
+		});
+
+		if (!response.ok) {
+			const result = this.parseJsonSafe(await response.text());
+			return {
+				success: false,
+				message: result.msg ?? result.message ?? "No se pudo revertir el usuario en Supabase Auth"
+			};
+		}
+
+		return { success: true };
 	}
 
 	//========================================================

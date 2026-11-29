@@ -34,9 +34,6 @@
         </nav>
       </div>
       <div class="d-flex flex-wrap gap-2">
-        <a href="../ventas/pos.html" class="btn btn-light border">
-          <i class="fa-solid fa-store me-2"></i> Abrir POS
-        </a>
         <a class="btn btn-outline-dark js-cocina" href="../cocina/view_cocina.html">
           <i class="fa-solid fa-fire-burner me-2"></i> Cocina
         </a>
@@ -171,7 +168,7 @@
 
   <!-- Modal pedido de mesa -->
   <div class="modal fade" id="modal-pedido" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
       <div class="modal-content rounded-4">
         <div class="modal-header bg-success text-white">
           <h5 class="modal-title"><i class="fa-solid fa-utensils me-2"></i>Abrir pedido · <span id="pedido-mesa-nombre">—</span></h5>
@@ -180,22 +177,60 @@
         <form id="form-pedido" class="needs-validation" novalidate>
           <div class="modal-body">
             <input type="hidden" id="pedido-id-mesa">
-            <div class="mb-3">
-              <label for="pedido-producto" class="form-label">Producto</label>
-              <select class="form-select" id="pedido-producto" required>
-                <option value="" selected disabled>Seleccione...</option>
-              </select>
-              <div class="invalid-feedback">Selecciona un producto.</div>
+
+            <div class="alert alert-light border small mb-3">
+              Busca por nombre, SKU o código de barras y agrega tantos productos como necesites.
+              Las notas de cada línea llegan a cocina.
             </div>
-            <div class="mb-3">
-              <label for="pedido-cantidad" class="form-label">Cantidad</label>
-              <input type="number" class="form-control" id="pedido-cantidad" min="1" value="1" required>
+
+            <div class="row g-3 align-items-end">
+              <div class="col-12 col-md-6 position-relative pedido-busqueda">
+                <label for="pedido-buscar-producto" class="form-label">Buscar producto</label>
+                <input type="search" class="form-control" id="pedido-buscar-producto" autocomplete="off"
+                       placeholder="Nombre, SKU o código de barras">
+                <div id="pedido-resultados-producto"
+                     class="list-group position-absolute w-100 shadow d-none"
+                     style="z-index:1080;max-height:260px;overflow-y:auto;"></div>
+                <div class="small text-muted mt-1" id="pedido-producto-seleccionado">Busca y selecciona un producto.</div>
+              </div>
+              <div class="col-5 col-md-2">
+                <label for="pedido-cantidad" class="form-label">Cantidad</label>
+                <input type="number" class="form-control" id="pedido-cantidad" min="1" step="1" value="1">
+              </div>
+              <div class="col-7 col-md-4">
+                <button type="button" class="btn btn-outline-success w-100" id="pedido-agregar-item">
+                  <i class="fas fa-plus me-1"></i> Agregar al pedido
+                </button>
+              </div>
             </div>
-            <div class="mb-3">
-              <label for="pedido-observaciones" class="form-label">Observaciones</label>
-              <textarea class="form-control" id="pedido-observaciones" rows="2" placeholder="Notas para cocina (opcional)"></textarea>
+
+            <div class="mt-3">
+              <label for="pedido-item-observaciones" class="form-label">Notas de esta línea (opcional)</label>
+              <textarea class="form-control" id="pedido-item-observaciones" rows="1"
+                        placeholder="Ej: sin cebolla, bien cocida..."></textarea>
             </div>
-            <div class="form-check">
+
+            <div class="table-responsive mt-3">
+              <table class="table table-sm table-striped align-middle mb-0">
+                <thead>
+                  <tr>
+                    <th scope="col"><i class="fas fa-utensils me-1"></i> Producto</th>
+                    <th scope="col" class="text-center" style="width:90px;">Cant.</th>
+                    <th scope="col">Notas</th>
+                    <th scope="col" class="text-center" style="width:60px;"></th>
+                  </tr>
+                </thead>
+                <tbody id="pedido-items">
+                  <tr><td colspan="4" class="table-state">Agrega al menos un producto.</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="mt-3">
+              <label for="pedido-observaciones" class="form-label">Observaciones generales (opcional)</label>
+              <textarea class="form-control" id="pedido-observaciones" rows="2" placeholder="Notas para la mesa / cocina"></textarea>
+            </div>
+            <div class="form-check mt-2">
               <input class="form-check-input" type="checkbox" id="pedido-confirmar" checked>
               <label class="form-check-label" for="pedido-confirmar">Confirmar inventario y enviar a cocina</label>
             </div>

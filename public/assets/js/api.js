@@ -236,7 +236,12 @@
         //--------------------------------------------------//
 
         listar(entidad, query) {
-            return this.get('/api/' + entidad, { query: query }).then((r) => r.data || []);
+            return this.get('/api/' + entidad, { query: query }).then((r) => {
+                const datos = r && r.data;
+                if (Array.isArray(datos)) return datos;
+                if (datos && Array.isArray(datos.data)) return datos.data;
+                return [];
+            });
         },
 
         crear(entidad, datos) {

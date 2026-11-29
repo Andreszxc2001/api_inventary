@@ -12,6 +12,7 @@ import { Controller_modulos } from '../../controllers/Controller_modulos.js';
 import { Controller_opciones } from '../../controllers/Controller_opciones.js';
 import { Controller_tokens } from '../../controllers/Controller_tokens.js';
 import { Controller_rpmo } from '../../controllers/Controller_rpmo.js';
+import { Controller_accesos } from '../../controllers/Controller_accesos.js';
 import { Controller_clientes } from '../../controllers/Controller_clientes.js';
 import { Controller_proveedores } from '../../controllers/Controller_proveedores.js';
 import { Controller_articulos } from '../../controllers/Controller_articulos.js';
@@ -333,6 +334,25 @@ registerRoute('POST', '/api/rpmo', async (request, env, context, metadata) => {
 registerRoute('GET', '/api/rpmo', async (request, env, context, metadata) => {
     try {
         return await processPrivateRequest(request, env, context, metadata, Controller_rpmo);
+    } catch (error) {
+        return errorResponse(error, 400);
+    }
+});
+
+
+//-------------------------//
+//Accesos (matriz de permisos)
+//-------------------------//
+registerRoute('POST', '/api/accesos', async (request, env, context, metadata) => {
+    try {
+        return await processPrivateRequest(request, env, context, metadata, Controller_accesos);
+    } catch (error) {
+        return errorResponse(error, 400);
+    }
+});
+registerRoute('GET', '/api/accesos', async (request, env, context, metadata) => {
+    try {
+        return await processPrivateRequest(request, env, context, metadata, Controller_accesos);
     } catch (error) {
         return errorResponse(error, 400);
     }

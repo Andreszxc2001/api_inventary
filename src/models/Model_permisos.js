@@ -15,9 +15,16 @@ export class Permiso
     //------------------------------
     // Funcion #1: Obtener permisos
     //------------------------------
-    async obtener()
+    async obtener(filtros = {})
     {
-        return await this.db.consultar('permisos', {}, { columna: 'fecha_creacion', ascendente: true }, null, '*');
+        const { data, error } = await this.db.consultar('permisos', filtros, { columna: 'fecha_creacion', ascendente: true }, null, '*');
+
+        if (error)
+        {
+            return [];
+        }
+
+        return (data || []).filter(permiso => !permiso.fecha_eliminacion);
     }
 
     //------------------------------

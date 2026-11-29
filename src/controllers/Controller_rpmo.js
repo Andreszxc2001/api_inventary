@@ -36,17 +36,29 @@ export const Controller_rpmo =
                 case "asignar":
                 {
                     const idRol = entrada.id_rol || entrada.rol;
-                    const asignaciones = entrada.asignaciones || entrada.rpmos || entrada.permisos;
+                    let asignaciones = entrada.asignaciones || entrada.rpmos || entrada.permisos;
 
                     if (!idRol)
                     {
                         throw new ValidationError("El campo id_rol es obligatorio");
                     }
 
-                    if (!Array.isArray(asignaciones) || asignaciones.length === 0)
+                    //Compatibilidad con el formulario legacy: cuatro campos sueltos
+                    if (!asignaciones && (entrada.id_modulo || entrada.id_opcion || entrada.id_permiso))
                     {
-                        throw new ValidationError("El campo asignaciones debe ser un array no vacio");
+                        asignaciones = [{
+                            id_modulo: entrada.id_modulo,
+                            id_opcion: entrada.id_opcion,
+                            id_permiso: entrada.id_permiso
+                        }];
                     }
+
+                    if (!Array.isArray(asignaciones))
+                    {
+                        throw new ValidationError("El campo asignaciones debe ser un array");
+                    }
+
+                    //Array vacio es valido: revoca todas las asignaciones del rol.
 
                     for (const asig of asignaciones)
                     {
@@ -78,7 +90,7 @@ export const Controller_rpmo =
                         throw new ValidationError("El campo id_rol es obligatorio");
                     }
 
-                    const resultado = await modelo.eliminarPermisosRol(idRol);
+                    const resultado = await modelo.eliminarPermisosRol(idRol, actorId);
 
                     if (!resultado)
                     {
@@ -104,7 +116,7 @@ export const Controller_rpmo =
                         );
                     }
 
-                    const resultado = await modelo.eliminarUno(fila);
+                    const resultado = await modelo.eliminarUno(fila, actorId);
 
                     if (!resultado)
                     {

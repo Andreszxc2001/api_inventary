@@ -1,0 +1,211 @@
+{
+  "version": 1,
+  "descripcion": "Catalogo unico de RBAC. Fuente de verdad para el Worker, el menu y el seed de Supabase.",
+  "permisos": [
+    { "clave": "create", "nombre": "Crear", "descripcion": "Permite crear registros" },
+    { "clave": "read", "nombre": "Ver", "descripcion": "Permite consultar registros" },
+    { "clave": "update", "nombre": "Editar", "descripcion": "Permite actualizar registros" },
+    { "clave": "delete", "nombre": "Eliminar", "descripcion": "Permite eliminar registros" }
+  ],
+  "acciones": {
+    "crear": "create",
+    "insertar": "create",
+    "editar": "update",
+    "actualizar": "update",
+    "eliminar": "delete",
+    "buscar": "read",
+    "obtener": "read",
+    "listar": "read",
+    "detalle_crear": "create",
+    "detalle_insertar": "create",
+    "detalle_editar": "update",
+    "detalle_actualizar": "update",
+    "detalle_eliminar": "delete",
+    "detalle_obtener": "read",
+    "detalle_listar": "read",
+    "ajustar_stock": "update",
+    "receta_obtener": "read",
+    "receta_listar": "read",
+    "receta_guardar": "update",
+    "receta_crear": "create",
+    "receta_editar": "update",
+    "receta_eliminar": "delete",
+    "recibir": "update",
+    "pendiente": "update",
+    "borrador": "update",
+    "confirmar": "update",
+    "cancelar": "update",
+    "pago_crear": "create",
+    "pago_insertar": "create",
+    "pago_obtener": "read",
+    "pago_listar": "read",
+    "pagar": "update",
+    "marcar_pagada": "update",
+    "reabrir": "update",
+    "ticket": "read",
+    "buscar_productos": "read",
+    "turno_actual": "read",
+    "turno_abrir": "create",
+    "turno_cerrar": "update",
+    "turno_obtener": "read",
+    "turno_listar": "read",
+    "movimiento_crear": "create",
+    "movimiento_obtener": "read",
+    "movimiento_listar": "read",
+    "resumen": "read",
+    "arqueo": "read",
+    "reporte": "read",
+    "ocupar": "update",
+    "liberar": "update",
+    "reservar": "update",
+    "mapa": "read",
+    "cambiar_mesa": "update",
+    "cambiar_estado": "update",
+    "consultar": "read",
+    "verificar": "read",
+    "marcarUsado": "update",
+    "asignar": "create",
+    "eliminarRol": "delete",
+    "eliminarUno": "delete",
+    "movimientos": "read",
+    "historial": "read",
+    "producir": "update",
+    "movimiento_insertar": "create",
+    "bloquear": "update",
+    "desbloquear": "update",
+    "marcar_vencidos": "update",
+    "convertir": "read",
+    "recalcular_costos": "update",
+    "alertas": "read",
+    "sugerir": "read",
+    "historial_precios": "read",
+    "alerta_precio": "read",
+    "subir_factura": "update",
+    "subir_comprobante": "update",
+    "test_storage": "update",
+    "conteo": "update",
+    "importar": "create",
+    "kpis": "read",
+    "serie": "read",
+    "productos": "read",
+    "servicios": "read",
+    "pagos": "read",
+    "categorias": "read",
+    "cajeros": "read",
+    "heatmap": "read",
+    "inventario": "read",
+    "compras": "read",
+    "costos": "read",
+    "caja": "read",
+    "rentabilidad": "read",
+    "ultimas_ventas": "read",
+    "catalogo": "read",
+    "guardar": "update",
+    "sincronizar": "update",
+    "crear_rol": "create"
+  },
+  "modulos": [
+    {
+      "clave": "settings",
+      "nombre": "Configuración",
+      "descripcion": "Usuarios, roles y permisos del sistema",
+      "menu": "config",
+      "opciones": [
+        { "clave": "manage_users", "nombre": "Usuarios", "descripcion": "Altas y edición de usuarios vinculados a Supabase Auth", "recursos": ["usuarios"] },
+        { "clave": "manage_roles", "nombre": "Roles", "descripcion": "Creación y mantenimiento de roles", "recursos": ["roles"] },
+        { "clave": "manage_permissions", "nombre": "Permisos", "descripcion": "Catálogo de permisos create/read/update/delete", "recursos": ["permisos"] },
+        { "clave": "manage_modules", "nombre": "Módulos", "descripcion": "Catálogo de módulos del sistema", "recursos": ["modulos"] },
+        { "clave": "manage_options", "nombre": "Opciones", "descripcion": "Opciones disponibles dentro de cada módulo", "recursos": ["opciones"] },
+        { "clave": "manage_rpmo", "nombre": "Asignaciones", "descripcion": "Asignación rol-módulo-opción-permiso", "recursos": ["rpmo"] },
+        { "clave": "manage_tokens", "nombre": "Tokens", "descripcion": "Tokens de acceso a la API", "recursos": ["tokens"] },
+        { "clave": "manage_access", "nombre": "Matriz de accesos", "descripcion": "Pantalla para crear roles y marcar qué puede ver, crear, editar o borrar cada rol", "recursos": ["accesos"] }
+      ]
+    },
+    {
+      "clave": "clientes",
+      "nombre": "Clientes",
+      "descripcion": "Gestión de clientes",
+      "menu": "principal",
+      "opciones": [
+        { "clave": "manage_clients", "nombre": "Gestionar clientes", "descripcion": "Altas, edición y consulta de clientes", "recursos": ["clientes"] }
+      ]
+    },
+    {
+      "clave": "proveedores",
+      "nombre": "Proveedores",
+      "descripcion": "Gestión de proveedores",
+      "menu": "principal",
+      "opciones": [
+        { "clave": "manage_suppliers", "nombre": "Gestionar proveedores", "descripcion": "Altas, edición y consulta de proveedores", "recursos": ["proveedores"] }
+      ]
+    },
+    {
+      "clave": "inventario",
+      "nombre": "Inventario",
+      "descripcion": "Artículos, productos y movimientos",
+      "menu": "principal",
+      "opciones": [
+        { "clave": "manage_items", "nombre": "Artículos e inventario", "descripcion": "Artículos, lotes y stock", "recursos": ["inventario", "articulos", "lotes"] },
+        { "clave": "manage_categories", "nombre": "Categorías", "descripcion": "Categorías de artículos y productos", "recursos": ["categorias"] },
+        { "clave": "manage_units", "nombre": "Unidades de medida", "descripcion": "Unidades base y conversiones", "recursos": ["unidades"] },
+        { "clave": "manage_products", "nombre": "Productos", "descripcion": "Productos de venta", "recursos": ["productos"] },
+        { "clave": "manage_recipes", "nombre": "Recetas", "descripcion": "Recetas e insumos", "recursos": ["recetas"] },
+        { "clave": "manage_movements", "nombre": "Movimientos", "descripcion": "Movimientos y kardex de inventario", "recursos": ["movimientos", "movimientos_inventario"] }
+      ]
+    },
+    {
+      "clave": "compras",
+      "nombre": "Compras",
+      "descripcion": "Compras y recepciones",
+      "menu": "principal",
+      "opciones": [
+        { "clave": "manage_purchases", "nombre": "Gestionar compras", "descripcion": "Compras, recepciones y facturas", "recursos": ["compras"] }
+      ]
+    },
+    {
+      "clave": "caja",
+      "nombre": "Caja",
+      "descripcion": "Cajas, turnos y arqueos",
+      "menu": "principal",
+      "opciones": [
+        { "clave": "manage_cash", "nombre": "Gestionar caja", "descripcion": "Turnos, movimientos y reportes de caja", "recursos": ["caja"] }
+      ]
+    },
+    {
+      "clave": "ventas",
+      "nombre": "Ventas",
+      "descripcion": "POS, ventas y pagos",
+      "menu": "principal",
+      "opciones": [
+        { "clave": "manage_sales", "nombre": "Gestionar ventas", "descripcion": "Ventas, pagos y tickets", "recursos": ["ventas"] }
+      ]
+    },
+    {
+      "clave": "mesas",
+      "nombre": "Mesas",
+      "descripcion": "Mesas del restaurante",
+      "menu": "principal",
+      "opciones": [
+        { "clave": "manage_tables", "nombre": "Gestionar mesas", "descripcion": "Mapa, ocupación y traslados", "recursos": ["mesas"] }
+      ]
+    },
+    {
+      "clave": "cocina",
+      "nombre": "Cocina",
+      "descripcion": "Cola de preparación",
+      "menu": "principal",
+      "opciones": [
+        { "clave": "view_kitchen", "nombre": "Ver cocina", "descripcion": "Cola de pedidos y cambios de estado", "recursos": ["cocina"] }
+      ]
+    },
+    {
+      "clave": "reportes",
+      "nombre": "Reportes",
+      "descripcion": "Dashboard y reportes",
+      "menu": "principal",
+      "opciones": [
+        { "clave": "view_reports", "nombre": "Ver reportes", "descripcion": "Widgets, dashboard y exportaciones", "recursos": ["reportes", "dashboard"] }
+      ]
+    }
+  ]
+}

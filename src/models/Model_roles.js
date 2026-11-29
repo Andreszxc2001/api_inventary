@@ -15,9 +15,16 @@ export class Rol
     //------------------------------
     // Funcion #1: Obtener roles
     //------------------------------
-    async obtener()
+    async obtener(filtros = {})
     {
-        return await this.db.consultar('roles', {}, { columna: 'fecha_creacion', ascendente: true }, null, '*');
+        const { data, error } = await this.db.consultar('roles', filtros, { columna: 'fecha_creacion', ascendente: true }, null, '*');
+
+        if (error)
+        {
+            return [];
+        }
+
+        return (data || []).filter(rol => !rol.fecha_eliminacion);
     }
 
     //------------------------------

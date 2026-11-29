@@ -19,8 +19,10 @@
     async function cargarRoles() {
         try {
             roles = await API.listar('roles');
+            if (!Array.isArray(roles)) roles = [];
         } catch (e) {
-            console.warn('[usuarios] no se pudieron cargar los roles:', e.message);
+            roles = [];
+            UI.alerta('danger', 'No se pudieron cargar los roles: ' + e.message);
         }
 
         const items = roles.map(function (r) {
@@ -31,7 +33,7 @@
             document.getElementById('id_rol'),
             items,
             null,
-            'Selecciona un rol...'
+            roles.length ? 'Selecciona un rol...' : 'No hay roles creados'
         );
     }
 
@@ -101,7 +103,7 @@
                 const nombre = ((m.nombre || '') + ' ' + (m.apellido || '')).trim() || m.email;
                 const inicial = nombre.charAt(0).toUpperCase();
                 const activo = String(m.estado || 'Activo').toLowerCase() === 'activo';
-                const rol = roles.find(function (r) { return r.id_rol === m.id_rol; });
+                const rol = roles.find(function (r) { return String(r.id_rol) === String(m.id_rol); });
 
                 return '<tr>'
                     + '<td class="fs-6 text-break">'

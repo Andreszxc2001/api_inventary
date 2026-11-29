@@ -17,7 +17,14 @@ export class Opcion
     //------------------------------
     async obtener(filtros = {})
     {
-        return await this.db.consultar('opciones', filtros, { columna: 'fecha_creacion', ascendente: true }, null, '*');
+        const { data, error } = await this.db.consultar('opciones', filtros, { columna: 'fecha_creacion', ascendente: true }, null, '*');
+
+        if (error)
+        {
+            return [];
+        }
+
+        return (data || []).filter(opcion => !opcion.fecha_eliminacion);
     }
 
     //------------------------------

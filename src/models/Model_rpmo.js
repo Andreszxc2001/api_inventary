@@ -4,6 +4,24 @@
 // Equivalente a CARGO_MODULO_OPCION_PERMISO en casacloset
 //---------------------------------
 import { Supabase } from "../Services/supabase.js";
+import { ValidationError } from "../config/config/errors.js";
+
+function interpretarErrorRpc(error, accion)
+{
+    const mensaje = String(error?.message || "");
+
+    if (mensaje.includes("INV_SIN_PERMISO"))
+    {
+        throw new ValidationError("Tu rol no tiene permiso para " + accion);
+    }
+
+    if (mensaje.includes("INV_ROL_NO_EXISTE"))
+    {
+        throw new ValidationError("El rol indicado no existe");
+    }
+
+    throw new Error("No se pudo " + accion + " en la matriz de permisos");
+}
 
 export class Rpmo
 {
@@ -17,7 +35,9 @@ export class Rpmo
     //------------------------------
     async consultar(filtros = {})
     {
-        const { data, error } = await this.db.consultar('rpmos', filtros, null, null, '*');
+        const { data, error } = await this.db.consultar(
+            'rpmos', { ...filtros, fecha_eliminacion: null }, null, null, '*'
+        );
 
         if (error || !data || data.length === 0)
         {
@@ -61,48 +81,39 @@ export class Rpmo
     //------------------------------
     async asignarArol(id_rol, asignaciones, creado_por)
     {
-        //Eliminar asignaciones anteriores del rol
-        const { error: errorDelete } = await this.db.db
-            .from('rpmos')
-            .delete()
-            .eq('id_rol', id_rol);
+        //Misma RPC que la matriz: transaccion + borrado logico
+        const { error } = await this.db.rpc('reemplazar_permisos_rol', {
+            p_id_rol: id_rol,
+            p_asignaciones: asignaciones || [],
+            p_actor: creado_por ?? null
+        });
 
-        if (errorDelete)
+        if (error)
         {
-            return false;
+            interpretarErrorRpc(error, "guardar la matriz");
         }
 
-        const filas = (asignaciones || []).map(a => ({
-            id_rol,
-            id_modulo: a.id_modulo,
-            id_opcion: a.id_opcion,
-            id_permiso: a.id_permiso,
-            creado_por
-        }));
-
-        if (filas.length === 0)
-        {
-            return true;
-        }
-
-        const { error } = await this.db.db
-            .from('rpmos')
-            .insert(filas);
-
-        return !error;
+        return true;
     }
 
     //------------------------------
     // Funcion #4: Eliminar permisos de un rol
     //------------------------------
-    async eliminarPermisosRol(id_rol)
+    async eliminarPermisosRol(id_rol, eliminado_por)
     {
-        const { error } = await this.db.db
-            .from('rpmos')
-            .delete()
-            .eq('id_rol', id_rol);
+        //Matriz vacia: la RPC desactiva todas las filas del rol.
+        const { error } = await this.db.rpc('reemplazar_permisos_rol', {
+            p_id_rol: id_rol,
+            p_asignaciones: [],
+            p_actor: eliminado_por ?? null
+        });
 
-        return !error;
+        if (error)
+        {
+            interpretarErrorRpc(error, "revocar los permisos");
+        }
+
+        return true;
     }
 
     //------------------------------
@@ -110,13 +121,12 @@ export class Rpmo
     //------------------------------
     async eliminarUno(fila, eliminado_por)
     {
-        const { error } = await this.db.db
-            .from('rpmos')
-            .delete()
-            .eq('id_rol', fila.id_rol)
-            .eq('id_modulo', fila.id_modulo)
-            .eq('id_opcion', fila.id_opcion)
-            .eq('id_permiso', fila.id_permiso);
+        const { error } = await this.db.eliminarLogicoVarios('rpmos', {
+            id_rol: fila.id_rol,
+            id_modulo: fila.id_modulo,
+            id_opcion: fila.id_opcion,
+            id_permiso: fila.id_permiso
+        }, eliminado_por);
 
         return !error;
     }

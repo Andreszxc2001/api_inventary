@@ -19,7 +19,7 @@ export async function cargarCredenciales(db, id_rol)
     try
     {
         //Paso 1: Obtener asignaciones del rol
-        const { data: rpmos, error } = await db.consultar('rpmos', { id_rol });
+        const { data: rpmos, error } = await db.consultar('rpmos', { id_rol, fecha_eliminacion: null });
 
         if (error || !rpmos || rpmos.length === 0)
         {
@@ -37,7 +37,7 @@ export async function cargarCredenciales(db, id_rol)
 
         for (const tabla of ['modulos', 'opciones', 'permisos'])
         {
-            const { data: filas } = await db.consultar(tabla, {}, null, null, '*');
+            const { data: filas } = await db.consultar(tabla, { fecha_eliminacion: null }, null, null, '*');
             catalogo[tabla] = new Map((filas || []).map(f => [f[clavesPrimarias[tabla]], f.clave]));
         }
 
@@ -87,7 +87,7 @@ export async function cargarUsuario(db, auth_id)
 {
     try
     {
-        const { data: usuarios, error } = await db.consultar('usuarios', { auth_id }, null, 1);
+        const { data: usuarios, error } = await db.consultar('usuarios', { auth_id, fecha_eliminacion: null }, null, 1);
 
         if (error || !usuarios || usuarios.length === 0)
         {
@@ -97,7 +97,7 @@ export async function cargarUsuario(db, auth_id)
         const perfil = usuarios[0];
 
         //Cargar el rol del usuario
-        const { data: roles } = await db.consultar('roles', { id_rol: perfil.id_rol }, null, 1);
+        const { data: roles } = await db.consultar('roles', { id_rol: perfil.id_rol, fecha_eliminacion: null }, null, 1);
 
         if (roles && roles.length > 0)
         {
