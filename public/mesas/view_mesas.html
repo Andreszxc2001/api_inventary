@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <title>Mesas | Noventra</title>
+
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/img/favicon/favicon-32x32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="../assets/img/favicon/apple-icon-180x180.png">
+  <script src="https://kit.fontawesome.com/3140323153.js" crossorigin="anonymous"></script>
+
+  <link href="../assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+  <link href="../assets/vendor/bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
+  <link href="../assets/vendor/boxicons/css/boxicons.min.css" rel="stylesheet">
+  <link href="../assets/css/app.css" rel="stylesheet">
+
+</head>
+
+<body class="mesas-page" data-pagina="mesas" data-menu="principal" data-pagina-actual="mesas">
+  <main id="main" class="main">
+
+    <div class="pagetitle d-flex flex-wrap justify-content-between align-items-start gap-3">
+      <div>
+        <span class="mesas-eyebrow">Salón · Noventra</span>
+        <h1 class="mesas-titulo mb-2">
+          <span class="mesas-titulo-icono"><i class="fa-solid fa-chair"></i></span>
+          Mapa de mesas
+        </h1>
+        <nav>
+          <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="../dashboard.html"><i class="fa-solid fa-house"></i></a></li>
+            <li class="breadcrumb-item active"><span><i class="fa-solid fa-chair"></i> Mesas</span></li>
+          </ol>
+        </nav>
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        <a href="../ventas/pos.html" class="btn btn-light border">
+          <i class="fa-solid fa-store me-2"></i> Abrir POS
+        </a>
+        <a class="btn btn-outline-dark js-cocina" href="../cocina/view_cocina.html">
+          <i class="fa-solid fa-fire-burner me-2"></i> Cocina
+        </a>
+        <button type="button" class="btn btn-outline-primary" id="btn-recargar">
+          <i class="fas fa-rotate me-2"></i> Actualizar
+        </button>
+        <button type="button" class="btn btn-primary js-solo-gestion" id="btn-nueva-mesa">
+          <i class="fas fa-plus me-2"></i> Nueva mesa
+        </button>
+      </div>
+    </div>
+
+    <div id="alertas"></div>
+
+    <section class="section">
+      <div class="row g-3 mb-3">
+        <div class="col-6 col-xl-3">
+          <div class="card stat-card h-100">
+            <div class="card-body d-flex align-items-center gap-3">
+              <div class="stat-icon bg-primary"><i class="fa-solid fa-chair"></i></div>
+              <div><h6 class="stat-value" id="m-total-mesas">—</h6><p class="stat-label">Total mesas</p></div>
+            </div>
+          </div>
+        </div>
+        <div class="col-6 col-xl-3">
+          <div class="card stat-card h-100">
+            <div class="card-body d-flex align-items-center gap-3">
+              <div class="stat-icon bg-success"><i class="fa-solid fa-circle-check"></i></div>
+              <div><h6 class="stat-value" id="m-disponibles">—</h6><p class="stat-label">Disponibles</p></div>
+            </div>
+          </div>
+        </div>
+        <div class="col-6 col-xl-3">
+          <div class="card stat-card h-100">
+            <div class="card-body d-flex align-items-center gap-3">
+              <div class="stat-icon bg-danger"><i class="fa-solid fa-utensils"></i></div>
+              <div><h6 class="stat-value" id="m-ocupadas">—</h6><p class="stat-label">Con pedido</p></div>
+            </div>
+          </div>
+        </div>
+        <div class="col-6 col-xl-3">
+          <div class="card stat-card h-100">
+            <div class="card-body d-flex align-items-center gap-3">
+              <div class="stat-icon bg-warning"><i class="fa-solid fa-dollar-sign"></i></div>
+              <div><h6 class="stat-value" id="m-facturado">—</h6><p class="stat-label">En pedidos activos</p></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card mesas-card">
+        <div class="mesas-toolbar">
+          <div class="row g-2 align-items-end">
+            <div class="col-md-4">
+              <label for="f-buscar-mesa" class="form-label">Buscar</label>
+              <input type="search" class="form-control" id="f-buscar-mesa" placeholder="Nombre de mesa o pedido">
+            </div>
+            <div class="col-md-3">
+              <label for="f-estado-mesa" class="form-label">Estado</label>
+              <select class="form-select" id="f-estado-mesa">
+                <option value="">Todos los estados</option>
+                <option value="DISPONIBLE">Disponible</option>
+                <option value="OCUPADA">Ocupada</option>
+                <option value="RESERVADA">Reservada</option>
+                <option value="INACTIVA">Inactiva</option>
+              </select>
+            </div>
+            <div class="col-md-5">
+              <div class="mesas-leyenda small text-muted">
+                <span class="leyenda-mesa bg-success"></span> Disponible
+                <span class="leyenda-mesa bg-danger ms-3"></span> Ocupada
+                <span class="leyenda-mesa bg-warning ms-3"></span> Reservada
+                <span class="leyenda-mesa bg-secondary ms-3"></span> Inactiva
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="row g-3" id="grid-mesas">
+            <div class="col-12"><div class="card"><div class="card-body text-muted small">
+              <i class="fas fa-spinner fa-spin me-2"></i> Cargando mesas...
+            </div></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal mesa (crear / editar) -->
+  <div class="modal fade" id="modal-mesa" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content rounded-4">
+        <div class="modal-header bg-primary text-white">
+          <h5 class="modal-title" id="titulo-modal-mesa"><i class="fas fa-chair me-2"></i>Nueva mesa</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <form id="form-mesa" class="needs-validation" novalidate>
+          <div class="modal-body">
+            <input type="hidden" id="mesa-id">
+            <div class="mb-3">
+              <label for="mesa-nombre" class="form-label">Nombre</label>
+              <input type="text" class="form-control" id="mesa-nombre" maxlength="50" required>
+              <div class="invalid-feedback">Ingresa el nombre de la mesa.</div>
+            </div>
+            <div class="row g-3">
+              <div class="col-sm-6">
+                <label for="mesa-capacidad" class="form-label">Capacidad</label>
+                <input type="number" class="form-control" id="mesa-capacidad" min="1" value="4" required>
+              </div>
+              <div class="col-sm-6">
+                <label for="mesa-estado" class="form-label">Estado</label>
+                <select class="form-select" id="mesa-estado">
+                  <option value="DISPONIBLE">Disponible</option>
+                  <option value="RESERVADA">Reservada</option>
+                  <option value="INACTIVA">Inactiva</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-check mt-3">
+              <input class="form-check-input" type="checkbox" id="mesa-activo" checked>
+              <label class="form-check-label" for="mesa-activo">Mesa activa</label>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+            <button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i> Guardar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal pedido de mesa -->
+  <div class="modal fade" id="modal-pedido" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content rounded-4">
+        <div class="modal-header bg-success text-white">
+          <h5 class="modal-title"><i class="fa-solid fa-utensils me-2"></i>Abrir pedido · <span id="pedido-mesa-nombre">—</span></h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <form id="form-pedido" class="needs-validation" novalidate>
+          <div class="modal-body">
+            <input type="hidden" id="pedido-id-mesa">
+            <div class="mb-3">
+              <label for="pedido-producto" class="form-label">Producto</label>
+              <select class="form-select" id="pedido-producto" required>
+                <option value="" selected disabled>Seleccione...</option>
+              </select>
+              <div class="invalid-feedback">Selecciona un producto.</div>
+            </div>
+            <div class="mb-3">
+              <label for="pedido-cantidad" class="form-label">Cantidad</label>
+              <input type="number" class="form-control" id="pedido-cantidad" min="1" value="1" required>
+            </div>
+            <div class="mb-3">
+              <label for="pedido-observaciones" class="form-label">Observaciones</label>
+              <textarea class="form-control" id="pedido-observaciones" rows="2" placeholder="Notas para cocina (opcional)"></textarea>
+            </div>
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" id="pedido-confirmar" checked>
+              <label class="form-check-label" for="pedido-confirmar">Confirmar inventario y enviar a cocina</label>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+            <button type="submit" class="btn btn-success"><i class="fas fa-plus me-1"></i> Crear pedido</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal mover venta -->
+  <div class="modal fade" id="modal-mover" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content rounded-4">
+        <div class="modal-header bg-info text-white">
+          <h5 class="modal-title"><i class="fas fa-arrows-alt me-2"></i>Mover pedido de mesa</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <form id="form-mover">
+          <div class="modal-body">
+            <input type="hidden" id="mover-id-venta">
+            <label for="mover-destino" class="form-label">Mesa destino</label>
+            <select class="form-select" id="mover-destino" required></select>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+            <button type="submit" class="btn btn-info"><i class="fas fa-arrow-right me-1"></i> Mover</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal eliminar mesa -->
+  <div class="modal fade" id="modal-eliminar" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+      <div class="modal-content rounded-4">
+        <div class="modal-header bg-danger text-white">
+          <h5 class="modal-title"><i class="fas fa-trash me-2"></i>Eliminar mesa</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <form id="form-eliminar">
+          <div class="modal-body text-center">
+            <input type="hidden" id="eliminar-id-mesa">
+            <p class="mb-0">¿Dar de baja la mesa <strong id="eliminar-nombre">—</strong>?</p>
+            <p class="text-muted small mb-0 mt-2">No se puede eliminar una mesa con venta abierta.</p>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary flex-fill" data-bs-dismiss="modal">Cancelar</button>
+            <button type="submit" class="btn btn-danger flex-fill">Eliminar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script src="../assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="../assets/js/config.js"></script>
+  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/layout.js"></script>
+  <script src="../assets/js/app.js"></script>
+  <script src="../assets/js/pages/mesas.js"></script>
+  <script>Layout.init();</script>
+</body>
+</html>

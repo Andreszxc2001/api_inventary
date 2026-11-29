@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <title>Nueva Compra | Noventra</title>
+
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/img/favicon/favicon-32x32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="../assets/img/favicon/apple-icon-180x180.png">
+  <link rel="manifest" href="../assets/img/favicon/manifest.json">
+  <script src="https://kit.fontawesome.com/3140323153.js" crossorigin="anonymous"></script>
+
+  <link href="../assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+  <link href="../assets/vendor/bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
+  <link href="../assets/vendor/boxicons/css/boxicons.min.css" rel="stylesheet">
+  <link href="../assets/css/app.css" rel="stylesheet">
+</head>
+
+<body data-pagina="compras" data-menu="principal" data-pagina-actual="compras-crear">
+  <main id="main" class="main">
+    <div class="pagetitle">
+      <h1 class="fs-3 fs-md-2 fs-lg-1 mb-2"><i class="fa-solid fa-file-invoice-dollar"></i> <span id="modo-titulo">Nueva compra</span></h1>
+      <nav>
+        <ol class="breadcrumb">
+          <li class="breadcrumb-item"><a href="../dashboard.html"><i class="fa-solid fa-house"></i> </a></li>
+          <li class="breadcrumb-item"><a href="view_compras.html">Compras</a></li>
+          <li class="breadcrumb-item active"><span id="modo-migas">Crear</span></li>
+        </ol>
+      </nav>
+    </div>
+
+    <div id="alertas"></div>
+
+    <form id="form-compra">
+      <input type="hidden" id="compra-id" name="id_compra">
+
+      <section class="section">
+        <div class="card rounded-4 shadow-sm">
+          <div class="card-body">
+            <h5 class="card-title mb-4"><i class="fas fa-circle-info text-primary me-2"></i> Datos de la compra</h5>
+            <div class="row g-3">
+              <div class="col-12 col-md-6">
+                <label for="buscar-proveedor" class="form-label fw-semibold">Proveedor <span class="text-danger">*</span></label>
+                <div class="input-group">
+                  <span class="input-group-text"><i class="fas fa-truck"></i></span>
+                  <input type="text" class="form-control" id="buscar-proveedor" 
+                         placeholder="Buscar proveedor..." autocomplete="off" required>
+                  <input type="hidden" id="id_proveedor" name="id_proveedor">
+                  <button type="button" class="btn btn-outline-secondary" id="btn-limpiar-proveedor" title="Limpiar">
+                    <i class="fas fa-times"></i>
+                  </button>
+                </div>
+                <div id="resultados-proveedor" class="list-group position-absolute w-100 mt-1 shadow rounded" style="max-height: 250px; overflow-y: auto; z-index: 1000; display: none;"></div>
+              </div>
+              <div class="col-6 col-md-3">
+                <label for="numero_factura" class="form-label fw-semibold">Factura</label>
+                <div class="input-group">
+                  <span class="input-group-text"><i class="fas fa-file-invoice"></i></span>
+                  <input type="text" class="form-control" id="numero_factura" name="numero_factura" maxlength="100"
+                         placeholder="FV-001234">
+                </div>
+              </div>
+              <div class="col-6 col-md-3">
+                <label for="fecha_compra" class="form-label fw-semibold">Fecha <span class="text-danger">*</span></label>
+                <div class="input-group">
+                  <span class="input-group-text"><i class="fas fa-calendar"></i></span>
+                  <input type="date" class="form-control" id="fecha_compra" name="fecha_compra" required>
+                </div>
+              </div>
+              <div class="col-12 col-md-6">
+                <label for="archivo_factura" class="form-label fw-semibold">PDF factura</label>
+                <div class="input-group">
+                  <input type="file" class="form-control" id="archivo_factura" name="archivo_factura" accept=".pdf">
+                  <span class="input-group-text"><i class="fas fa-file-pdf text-danger"></i></span>
+                </div>
+              </div>
+              <div class="col-6 col-md-3">
+                <label for="descuento_global" class="form-label fw-semibold">Descuento</label>
+                <div class="input-group">
+                  <span class="input-group-text"><i class="fas fa-percent"></i></span>
+                  <input type="number" class="form-control" id="descuento_global" name="descuento_global"
+                         min="0" step="0.01" value="0" placeholder="0.00">
+                </div>
+              </div>
+              <div class="col-12">
+                <label for="observaciones" class="form-label fw-semibold">Observaciones</label>
+                <textarea class="form-control" id="observaciones" name="observaciones" rows="2"
+                          placeholder="Notas adicionales sobre la compra..."></textarea>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="card rounded-4 shadow-sm">
+          <div class="card-body">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+              <h5 class="card-title mb-0"><i class="fas fa-magnifying-glass text-primary me-2"></i> Buscar artículo</h5>
+              <small class="text-muted" id="contador-articulos">—</small>
+            </div>
+            <div class="row g-2 align-items-end">
+              <div class="col-12 col-md-8">
+                <label for="buscar-articulo" class="form-label small text-muted mb-1">Nombre, SKU o código de barras</label>
+                <div class="input-group">
+                  <span class="input-group-text"><i class="fas fa-box"></i></span>
+                  <input type="text" class="form-control" id="buscar-articulo" list="lista-articulos"
+                         placeholder="Escribe para filtrar y elige un artículo" autocomplete="off">
+                  <datalist id="lista-articulos"></datalist>
+                </div>
+                <div id="resultados-articulo" class="list-group position-absolute w-100 mt-1 shadow rounded" style="max-height: 300px; overflow-y: auto; z-index: 1000; display: none;"></div>
+              </div>
+              <div class="col-6 col-md-2">
+                <button type="button" class="btn btn-primary w-100" id="btn-agregar-articulo">
+                  <i class="fas fa-plus me-1"></i> Agregar
+                </button>
+              </div>
+              <div class="col-6 col-md-2">
+                <button type="button" class="btn btn-success w-100" id="btn-crear-articulo">
+                  <i class="fas fa-plus-circle me-1"></i> Nuevo
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="card rounded-4">
+          <div class="card-body">
+            <h5 class="card-title"><i class="fas fa-list-check"></i> Detalle de la compra</h5>
+            <div class="table-responsive">
+              <table class="table table-striped align-middle">
+                <thead>
+                  <tr>
+                    <th>Artículo</th>
+                    <th style="width: 105px;">Cantidad</th>
+                    <th style="width: 140px;">Precio unit.</th>
+                    <th style="width: 140px;">Descuento</th>
+                    <th style="width: 105px;">IVA</th>
+                    <th class="text-end" style="width: 130px;">Total</th>
+                    <th class="text-center" style="width: 60px;"></th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-detalles">
+                  <tr><td colspan="7" class="table-state">Agrega al menos un artículo.</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="row justify-content-end mt-3">
+              <div class="col-12 col-md-6 col-lg-4">
+                <div class="d-flex justify-content-between small py-1"><span class="text-muted">Subtotal</span><span id="crear-subtotal" class="fw-semibold">$ 0</span></div>
+                <div class="d-flex justify-content-between small py-1"><span class="text-muted">Descuentos por línea</span><span id="crear-descuento" class="fw-semibold">$ 0</span></div>
+                <div class="d-flex justify-content-between small py-1"><span class="text-muted">Descuento global</span><span id="crear-descuento-global" class="fw-semibold">$ 0</span></div>
+                <div class="d-flex justify-content-between small py-1"><span class="text-muted">IVA</span><span id="crear-iva" class="fw-semibold">$ 0</span></div>
+                <div class="d-flex justify-content-between border-top pt-2 mt-1 fw-bold"><span>Total</span><span id="crear-total" class="fs-5 text-primary">$ 0</span></div>
+              </div>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2 mt-4">
+              <button type="submit" class="btn btn-primary" id="btn-guardar-compra">
+                <i class="fas fa-save me-2"></i> <span id="btn-guardar-texto">Guardar compra</span>
+              </button>
+              <button type="reset" class="btn btn-secondary">
+                <i class="fas fa-times me-2"></i> Limpiar
+              </button>
+              <a href="view_compras.html" class="btn btn-outline-secondary">
+                <i class="fas fa-arrow-left me-2"></i> Volver al listado
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </form>
+
+    <!-- Modal para crear artículo -->
+    <div class="modal fade" id="modal-articulo" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content rounded-4">
+          <div class="modal-header bg-primary text-white">
+            <h5 class="modal-title"><i class="fas fa-plus me-2"></i> Crear nuevo artículo</h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+          </div>
+          <form id="form-articulo">
+            <div class="modal-body">
+              <p class="text-muted small mb-3">El artículo se agregará a la compra y se creará en el inventario al guardar.</p>
+              <div class="row g-3">
+                <div class="col-12 col-md-8">
+                  <label for="art-nombre" class="form-label">Nombre del artículo *</label>
+                  <input type="text" class="form-control" id="art-nombre" name="nombre_articulo" required maxlength="255">
+                </div>
+                <div class="col-12 col-md-4">
+                  <label for="art-unidad" class="form-label">Unidad *</label>
+                  <select class="form-select" id="art-unidad" name="id_unidad" required>
+                    <option value="">Seleccione una unidad</option>
+                  </select>
+                  <input type="hidden" id="art-unidad-texto" name="unidad">
+                </div>
+                <div class="col-12 col-md-4">
+                  <label for="art-sku" class="form-label">SKU</label>
+                  <div class="input-group">
+                    <input type="text" class="form-control" id="art-sku" name="sku" maxlength="100" placeholder="Código interno">
+                    <span class="input-group-text"><input class="form-check-input mt-0" type="checkbox" id="sku-na" aria-label="SKU no aplica"> N/A</span>
+                  </div>
+                </div>
+                <div class="col-12 col-md-4">
+                  <label for="art-codigo-barras" class="form-label">Código de barras</label>
+                  <div class="input-group">
+                    <input type="text" class="form-control" id="art-codigo-barras" name="codigo_barras" maxlength="100">
+                    <span class="input-group-text"><input class="form-check-input mt-0" type="checkbox" id="codigo-na" aria-label="Código de barras no aplica"> N/A</span>
+                  </div>
+                </div>
+                <div class="col-12 col-md-4" id="grupo-categoria">
+                  <label for="art-categoria" class="form-label">Categoría <small class="text-muted">(opcional)</small></label>
+                  <select class="form-select" id="art-categoria" name="id_categoria">
+                    <option value="">Sin categoría</option>
+                  </select>
+                </div>
+                <div class="col-12 col-md-4">
+                  <label for="art-precio" class="form-label">Precio</label>
+                  <input type="number" class="form-control" id="art-precio" name="precio_articulo" min="0" step="0.01" value="0">
+                </div>
+                <div class="col-12 col-md-4">
+                  <label for="art-stock-min" class="form-label">Stock mínimo</label>
+                  <input type="number" class="form-control" id="art-stock-min" name="stock_minimo" min="0" step="0.01" value="0">
+                </div>
+                <div class="col-12">
+                  <label for="art-descripcion" class="form-label">Descripción</label>
+                  <textarea class="form-control" id="art-descripcion" name="descripcion" rows="2" maxlength="500"></textarea>
+                </div>
+                <div class="col-12 col-md-6">
+                  <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="art-controla-vencimiento" name="controla_vencimiento">
+                    <label class="form-check-label" for="art-controla-vencimiento">Controla vencimiento</label>
+                  </div>
+                </div>
+                <div class="col-12 col-md-6">
+                  <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="art-stock-negativo" name="permite_stock_negativo">
+                    <label class="form-check-label" for="art-stock-negativo">Permite stock negativo</label>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                <i class="fas fa-times me-2"></i> Cancelar
+              </button>
+              <button type="submit" class="btn btn-primary" id="btn-guardar-articulo">
+                <i class="fas fa-save me-2"></i> Guardar artículo
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="../assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="../assets/js/config.js"></script>
+  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/layout.js"></script>
+  <script src="../assets/js/app.js"></script>
+  <script src="../assets/js/pages/compras.js"></script>
+  <script>Layout.init();</script>
+</body>
+</html>

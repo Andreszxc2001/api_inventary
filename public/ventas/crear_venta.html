@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <title>Nueva Venta | Noventra</title>
+
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/img/favicon/favicon-32x32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="../assets/img/favicon/apple-icon-180x180.png">
+  <script src="https://kit.fontawesome.com/3140323153.js" crossorigin="anonymous"></script>
+
+  <link href="../assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+  <link href="../assets/vendor/bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
+  <link href="../assets/vendor/boxicons/css/boxicons.min.css" rel="stylesheet">
+  <link href="../assets/css/app.css" rel="stylesheet">
+</head>
+
+<body class="ventas-page" data-pagina="ventas" data-menu="principal" data-pagina-actual="ventas-crear">
+  <main id="main" class="main">
+    <div class="pagetitle">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+        <div>
+          <span class="ventas-eyebrow">Noventra · Ventas</span>
+          <h1 class="fs-3 fs-md-2 fs-lg-1 mb-0 ventas-titulo">
+            <span class="ventas-titulo-icono"><i class="fa-solid fa-cash-register"></i></span>
+            Nueva venta
+          </h1>
+        </div>
+        <a href="list_venta.html" class="btn btn-light border">
+          <i class="fa-solid fa-arrow-left me-2"></i> Volver al listado
+        </a>
+      </div>
+      <nav>
+        <ol class="breadcrumb">
+          <li class="breadcrumb-item"><a href="../dashboard.html"><i class="fa-solid fa-house"></i></a></li>
+          <li class="breadcrumb-item"><a href="list_venta.html">Ventas</a></li>
+          <li class="breadcrumb-item active">Nueva venta</li>
+        </ol>
+      </nav>
+    </div>
+
+    <div id="alertas"></div>
+
+    <form id="form-nueva-venta" class="needs-validation" novalidate>
+      <section class="section">
+        <div class="row g-3">
+          <div class="col-lg-4 col-md-6">
+            <div class="card ventas-card h-100">
+              <div class="card-header">
+                <div class="ventas-card-header">
+                  <span class="ventas-card-icono"><i class="fa-solid fa-user"></i></span>
+                  <div><h5>Cliente y caja</h5><small>Datos responsables de la venta</small></div>
+                  <span class="ventas-paso">1</span>
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="mb-3 position-relative cliente-busqueda">
+                  <label for="venta-cliente-buscar" class="form-label">Cliente</label>
+                  <input type="text" class="form-control" id="venta-cliente-buscar" autocomplete="off" placeholder="Escribe nombre, documento o teléfono" required>
+                  <input type="hidden" id="venta-cliente">
+                  <div id="venta-cliente-resultados" class="list-group busqueda-resultados mt-1 border rounded shadow-sm d-none" style="max-height: 220px; overflow-y: auto;"></div>
+                  <div class="form-text" id="venta-cliente-seleccionado">Busca y selecciona un cliente.</div>
+                  <div class="invalid-feedback">Selecciona un cliente de los resultados.</div>
+                </div>
+                <div class="mb-3 position-relative caja-busqueda">
+                  <label for="venta-caja-buscar" class="form-label">Caja</label>
+                  <input type="text" class="form-control" id="venta-caja-buscar" autocomplete="off" placeholder="Escribe el nombre de la caja" required>
+                  <input type="hidden" id="venta-caja">
+                  <div id="venta-caja-resultados" class="list-group busqueda-resultados mt-1 border rounded shadow-sm d-none" style="max-height: 220px; overflow-y: auto;"></div>
+                  <div class="form-text d-flex flex-wrap justify-content-between gap-2">
+                    <span id="venta-caja-seleccionada">Busca y selecciona una caja.</span>
+                    <a href="../caja/view_caja.html" class="small">¿No hay caja? Crear una</a>
+                  </div>
+                  <div class="invalid-feedback">Selecciona una caja existente.</div>
+                </div>
+                <div class="mb-3">
+                  <label for="venta-pago" class="form-label">Forma de pago</label>
+                  <select class="form-select" id="venta-pago" required>
+                    <option value="EFECTIVO">Efectivo</option>
+                    <option value="TARJETA_DEBITO">Tarjeta débito</option>
+                    <option value="TARJETA_CREDITO">Tarjeta crédito</option>
+                    <option value="TRANSFERENCIA">Transferencia</option>
+                    <option value="NEQUI">Nequi</option>
+                    <option value="DAVIPLATA">Daviplata</option>
+                    <option value="BRE_B">Bre-B</option>
+                    <option value="OTROS">Otros</option>
+                  </select>
+                </div>
+                <div class="mb-0">
+                  <label for="venta-referencia" class="form-label">Referencia del pago</label>
+                  <input type="text" class="form-control" id="venta-referencia" maxlength="80" placeholder="Opcional">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-lg-8 col-md-6">
+            <div class="card ventas-card h-100">
+              <div class="card-header">
+                <div class="ventas-card-header">
+                  <span class="ventas-card-icono"><i class="fa-solid fa-basket-shopping"></i></span>
+                  <div><h5>Productos de la venta</h5><small>Busca, agrega y ajusta cantidades</small></div>
+                  <span class="ventas-paso">2</span>
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="row g-2 align-items-end mb-3">
+                  <div class="col-md-5 position-relative producto-busqueda">
+                    <label for="venta-producto-buscar" class="form-label">Producto</label>
+                    <input type="text" class="form-control" id="venta-producto-buscar" autocomplete="off" placeholder="Escribe nombre, SKU o código">
+                    <input type="hidden" id="venta-producto">
+                    <div id="venta-producto-resultados" class="list-group busqueda-resultados mt-1 border rounded shadow-sm d-none" style="max-height: 220px; overflow-y: auto;"></div>
+                    <div class="form-text" id="venta-producto-seleccionado">Busca y selecciona un producto.</div>
+                  </div>
+                  <div class="col-6 col-md-2">
+                    <label for="venta-cantidad" class="form-label">Cantidad</label>
+                    <input type="number" class="form-control" id="venta-cantidad" min="1" step="1" value="1">
+                  </div>
+                  <div class="col-6 col-md-2">
+                    <label for="venta-descuento" class="form-label">Descuento</label>
+                    <input type="number" class="form-control" id="venta-descuento" min="0" step="100" value="0">
+                  </div>
+                  <div class="col-md-3 d-grid">
+                    <button type="button" class="btn btn-primary" id="btn-agregar-producto">
+                      <i class="fa-solid fa-plus me-2"></i> Agregar
+                    </button>
+                  </div>
+                </div>
+
+                <div class="table-responsive">
+                  <table class="table ventas-table table-sm align-middle mb-0">
+                    <thead class="table-light">
+                      <tr>
+                        <th>Producto</th>
+                        <th class="text-center" style="width:90px">Cant.</th>
+                        <th class="text-end" style="width:120px">Precio</th>
+                        <th class="text-end" style="width:120px">Desc.</th>
+                        <th class="text-end" style="width:130px">Total</th>
+                        <th style="width:45px"></th>
+                      </tr>
+                    </thead>
+                    <tbody id="venta-items">
+                      <tr><td colspan="6" class="text-center text-muted py-4">Agrega al menos un producto.</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <div class="row justify-content-end mt-3">
+                  <div class="col-md-5 ventas-resumen">
+                    <div class="d-flex justify-content-between py-1">
+                      <span class="text-muted">Subtotal</span>
+                      <span class="fw-semibold" id="venta-subtotal">$ 0</span>
+                    </div>
+                    <div class="d-flex justify-content-between py-1">
+                      <span class="text-muted">Descuento</span>
+                      <span class="fw-semibold" id="venta-descuento-total">$ 0</span>
+                    </div>
+                    <div class="d-flex justify-content-between border-top pt-2 mt-1">
+                      <span class="fw-bold">Total</span>
+                      <span class="fw-bold fs-5 text-primary" id="venta-total">$ 0</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="row g-3 mt-1">
+          <div class="col-lg-6">
+            <div class="card ventas-card h-100">
+              <div class="card-header">
+                <div class="ventas-card-header">
+                  <span class="ventas-card-icono"><i class="fa-solid fa-paperclip"></i></span>
+                  <div><h5>Comprobante de pago</h5><small>PDF o imagen opcional</small></div>
+                  <span class="ventas-paso">3</span>
+                </div>
+              </div>
+              <div class="card-body">
+                <input type="file" class="form-control" id="venta-comprobante" accept=".pdf,.png,.jpg,.jpeg,.webp,application/pdf,image/png,image/jpeg,image/webp">
+                <div class="form-text">PDF o imagen PNG, JPG o WEBP. Máximo 10 MB. Podrás reemplazarlo desde el detalle.</div>
+              </div>
+            </div>
+          </div>
+          <div class="col-lg-6">
+            <div class="card ventas-card h-100">
+              <div class="card-header">
+                <div class="ventas-card-header">
+                  <span class="ventas-card-icono"><i class="fa-solid fa-truck"></i></span>
+                  <div><h5>Entrega y observaciones</h5><small>Servicio y detalles finales</small></div>
+                  <span class="ventas-paso">4</span>
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="row g-2">
+                  <div class="col-md-6">
+                    <label for="venta-servicio" class="form-label">Tipo de servicio</label>
+                    <select class="form-select" id="venta-servicio">
+                      <option value="MOSTRADOR">Mostrador</option>
+                      <option value="PARA_LLEVAR">Para llevar</option>
+                      <option value="DOMICILIO">Domicilio</option>
+                      <option value="MESA">Mesa</option>
+                    </select>
+                  </div>
+                  <div class="col-md-6">
+                    <label for="venta-direccion" class="form-label">Dirección de entrega</label>
+                    <input type="text" class="form-control" id="venta-direccion" maxlength="180" placeholder="Opcional">
+                  </div>
+                  <div class="col-12">
+                    <label for="venta-observaciones" class="form-label">Observaciones</label>
+                    <textarea class="form-control" id="venta-observaciones" rows="2" maxlength="300" placeholder="Opcional"></textarea>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="ventas-acciones d-flex flex-wrap justify-content-end gap-2 mt-3">
+          <a href="list_venta.html" class="btn btn-light border btn-lg">Cancelar</a>
+          <button type="submit" class="btn btn-primary btn-lg px-4" data-permiso="create">
+            <i class="fa-solid fa-floppy-disk me-2"></i> Registrar venta
+          </button>
+        </div>
+      </section>
+    </form>
+  </main>
+
+  <script src="../assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="../assets/js/config.js"></script>
+  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/layout.js"></script>
+  <script src="../assets/js/app.js"></script>
+  <script src="../assets/js/pages/ventas_crear.js"></script>
+  <script>Layout.init();</script>
+</body>
+</html>

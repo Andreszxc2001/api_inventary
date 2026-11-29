@@ -4,9 +4,10 @@
 // CRUD de `productos`, recetas (`detalle_producto`)
 // y produccion de productos ELABORADO.
 //---------------------------------
-import { Supabase } from "../Services/supabase.js";
-import { Inventario } from "../Services/inventario.js";
-import { ValidationError } from "../config/config/errors.js";
+import { Supabase } from '../Services/supabase.js';
+import { Inventario } from '../Services/inventario.js';
+import { Unidades } from '../Services/unidades.js';
+import { ValidationError } from '../config/config/errors.js';
 
 const SELECT_PRODUCTO = "*, detalle_producto(*), categorias(*)";
 
@@ -16,6 +17,7 @@ export class Producto
     {
         this.db = new Supabase(env, token);
         this.inventario = new Inventario(env, token);
+        this.unidades = new Unidades(env, token);
     }
 
     //------------------------------
@@ -344,19 +346,112 @@ export class Producto
 
         for (const linea of receta || [])
         {
-            const costoUnitario = Number(linea.articulos?.costo_promedio ?? linea.costo_promedio ?? 0);
+            const idArticulo = linea.id_articulo;
+            let consulta = { data: null, error: null };
+            let articulo = linea.articulos;
+
+            //Si la receta vino del fallback sin articulos(*), se busca el articulo
+            if (!articulo)
+            {
+                consulta = await this.db.consultarUno(
+                    'articulos',
+                    { id_articulo: idArticulo },
+                    'id_articulo, nombre_articulo, id_unidad, costo_promedio'
+                );
+
+                articulo = consulta.data;
+            }
+
+            if (consulta.error)
+            {
+                throw new ValidationError('No se pudo consultar el articulo de la receta');
+            }
+
             const cantidad = Number(linea.cantidad_requerida) || 0;
             const merma = Number(linea.porcentaje_merma) || 0;
 
-            costo += cantidad * (1 + merma / 100) * costoUnitario;
+            if (!(merma >= 0 && merma < 100))
+            {
+                throw new ValidationError('El porcentaje_merma debe estar entre 0 y 99.99');
+            }
+
+            const idUnidadOrigen = linea.id_unidad ?? articulo?.id_unidad ?? null;
+            const idUnidadDestino = articulo?.id_unidad ?? null;
+            let cantidadConvertida = cantidad;
+
+            if (idUnidadOrigen && idUnidadDestino && String(idUnidadOrigen) !== String(idUnidadDestino))
+            {
+                try
+                {
+                    const conversion = await this.unidades.convertir(cantidad, idUnidadOrigen, idUnidadDestino);
+                    cantidadConvertida = conversion.cantidad_convertida;
+                }
+                catch (error)
+                {
+                    if (error instanceof ValidationError)
+                    {
+                        const nombre = articulo?.nombre_articulo ?? idArticulo;
+                        throw new ValidationError(`No se pudo convertir la unidad del articulo ${nombre}: ${error.message}`);
+                    }
+
+                    throw error;
+                }
+            }
+
+            const costoUnitario = Number(articulo?.costo_promedio ?? linea.costo_promedio ?? 0);
+
+            //La merma encarece: se divide por (1 - merma/100)
+            costo += (cantidadConvertida * costoUnitario) / (1 - merma / 100);
         }
 
-        await this.db.actualizar("productos", "id_producto", id_producto, {
-            costo_preparacion: Number(costo.toFixed(4)),
+        const costoFinal = Number(costo.toFixed(4));
+        const actualizado = await this.db.actualizar('productos', 'id_producto', id_producto, {
+            costo_preparacion: costoFinal,
             actualizado_por: actorId
         });
 
-        return Number(costo.toFixed(4));
+        if (actualizado.error)
+        {
+            throw new ValidationError('No se pudo actualizar el costo de preparacion');
+        }
+
+        return costoFinal;
+    }
+
+    //------------------------------
+    // Recalcular uno o todos los productos activos
+    //------------------------------
+    async recalcularCostos(actorId, idProductoOpcional = null)
+    {
+        const filtros = idProductoOpcional
+            ? { id_producto: idProductoOpcional }
+            : { activo: true };
+
+        const { data, error } = await this.db.consultar(
+            'productos',
+            filtros,
+            { columna: 'nombre_producto', ascendente: true },
+            1000,
+            'id_producto, fecha_eliminacion'
+        );
+
+        if (error)
+        {
+            throw new ValidationError('No se pudieron consultar los productos');
+        }
+
+        let actualizados = 0;
+
+        for (const fila of data || [])
+        {
+            if (fila.fecha_eliminacion) continue;
+
+            const receta = await this.obtenerReceta(fila.id_producto);
+            await this.recalcularCosto(fila.id_producto, receta, actorId);
+            actualizados += 1;
+        }
+
+        return { actualizados };
     }
 
     //------------------------------

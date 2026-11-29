@@ -14,6 +14,7 @@ import { permisoRequerido } from "../config/config/permissions.js";
 import { ValidationError } from "../config/config/errors.js";
 import { crearControlador } from "./base.js";
 import { Cliente } from "../models/Model_clientes.js";
+import { validarDocumento, normalizarDocumento, DOCUMENTO_CONSUMIDOR_FINAL } from "../functions/documentos.js";
 
 //Valores permitidos de tipo_documento_enum
 const TIPOS_DOCUMENTO = ["CC", "NIT", "PT", "TI", "OTROS"];
@@ -79,6 +80,16 @@ export const Controller_clientes =
                 return await procesarDetalle(action, entrada, env, metadata, actorId);
             }
 
+            if (action === "historial")
+            {
+                return await procesarHistorial(entrada, env, metadata);
+            }
+
+            if (["crear", "insertar", "editar", "actualizar", "eliminar"].includes(action))
+            {
+                await validarGestion(action, entrada, env, metadata);
+            }
+
             if (ACCIONES_CREAR.includes(action) && !actorId)
             {
                 throw new ValidationError("No se pudo identificar al usuario autenticado");
@@ -116,6 +127,91 @@ export const Controller_clientes =
         }
     }
 };
+
+
+//------------------------------------//
+//Historial de compras del cliente
+//------------------------------------//
+async function procesarHistorial(entrada, env, metadata)
+{
+    const idCliente = entrada.id_cliente;
+
+    if (!idCliente)
+    {
+        throw new ValidationError("El campo id_cliente es obligatorio");
+    }
+
+    const modelo = new Cliente(env, metadata.access_token ?? null);
+    const cliente = await modelo.obtenerPorId(idCliente);
+
+    if (!cliente)
+    {
+        throw new ValidationError("El cliente indicado no existe");
+    }
+
+    const historial = await modelo.historial(idCliente);
+
+    return ok(200, "Historial del cliente obtenido", { cliente, ...historial });
+}
+
+
+//------------------------------------//
+//Validaciones previas al CRUD (documento y cliente generico)
+//------------------------------------//
+async function validarGestion(action, entrada, env, metadata)
+{
+    const modelo = new Cliente(env, metadata.access_token ?? null);
+
+    if (action === "eliminar")
+    {
+        const id = entrada.id_cliente || entrada.id;
+        const actual = id ? await modelo.obtenerPorId(id) : null;
+
+        if (actual?.numero_documento === DOCUMENTO_CONSUMIDOR_FINAL)
+        {
+            throw new ValidationError("El cliente Consumidor final no se puede eliminar");
+        }
+
+        return;
+    }
+
+    if (entrada.numero_documento !== undefined && entrada.numero_documento !== null)
+    {
+        entrada.numero_documento = normalizarDocumento(entrada.numero_documento);
+    }
+
+    if (entrada.tipo_documento !== undefined && entrada.numero_documento)
+    {
+        const problema = validarDocumento(entrada.tipo_documento, entrada.numero_documento);
+
+        if (problema)
+        {
+            throw new ValidationError(problema);
+        }
+    }
+
+    if (entrada.numero_documento)
+    {
+        const existe = await modelo.verificar(entrada.numero_documento, entrada.id_cliente);
+
+        if (existe)
+        {
+            throw new ValidationError(`El documento ${entrada.numero_documento} ya esta registrado para otro cliente`);
+        }
+    }
+
+    if (entrada.id_cliente)
+    {
+        const actual = await modelo.obtenerPorId(entrada.id_cliente);
+
+        if (actual?.numero_documento === DOCUMENTO_CONSUMIDOR_FINAL
+            && entrada.numero_documento !== undefined
+            && entrada.numero_documento !== DOCUMENTO_CONSUMIDOR_FINAL)
+        {
+            throw new ValidationError("El documento del cliente Consumidor final no se puede cambiar");
+        }
+    }
+}
 
 
 //------------------------------------//
@@ -358,6 +454,13 @@ function validarCliente(entrada)
         {
             throw new ValidationError(`El tipo de documento debe ser uno de: ${TIPOS_DOCUMENTO.join(", ")}`);
         }
+    }
+
+    const problemaDocumento = validarDocumento(entrada.tipo_documento, entrada.numero_documento);
+
+    if (problemaDocumento)
+    {
+        throw new ValidationError(problemaDocumento);
     }
 
     if (entrada.correo !== undefined && entrada.correo !== null && String(entrada.correo).trim() !== "")

@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <title>POS | Noventra</title>
+
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/img/favicon/favicon-32x32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="../assets/img/favicon/apple-icon-180-180.png">
+  <script src="https://kit.fontawesome.com/3140323153.js" crossorigin="anonymous"></script>
+
+  <link href="../assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+  <link href="../assets/vendor/bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
+  <link href="../assets/vendor/boxicons/css/boxicons.min.css" rel="stylesheet">
+  <link href="../assets/css/app.css" rel="stylesheet">
+
+  <style>
+    .pos-btn { min-height: 48px; font-weight: 600; }
+    .pos-producto { min-height: 96px; cursor: pointer; }
+    .pos-producto.agotado { opacity: .6; cursor: not-allowed; }
+    .pos-chip { min-height: 44px; }
+    .pos-carrito tbody td { vertical-align: middle; }
+    .pos-pago { background: #f6f9ff; border-radius: 12px; padding: .75rem; }
+    @media print {
+      body * { visibility: hidden; }
+      #modal-ticket, #modal-ticket * { visibility: visible; }
+      #modal-ticket { position: absolute; inset: 0; width: 100%; background: #fff !important; overflow: visible !important; }
+      #modal-ticket .modal-dialog { max-width: 100%; margin: 0; }
+      #modal-ticket .modal-content { border: 0; box-shadow: none; max-height: none !important; }
+      #modal-ticket .modal-header, #modal-ticket .modal-footer { display: none; }
+      #modal-ticket .modal-body { padding: 0; overflow: visible !important; max-height: none !important; }
+      .modal-backdrop { display: none !important; }
+    }
+  </style>
+</head>
+
+<body class="ventas-page" data-pagina="ventas" data-menu="principal" data-pagina-actual="ventas">
+  <main id="main" class="main">
+
+    <div class="pagetitle">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+          <span class="ventas-eyebrow">Noventra · Ventas</span>
+          <h1 class="fs-3 fs-md-2 fs-lg-1 mb-1 ventas-titulo">
+            <span class="ventas-titulo-icono"><i class="fa-solid fa-store"></i></span>
+            Punto de venta
+          </h1>
+          <nav>
+            <ol class="breadcrumb">
+              <li class="breadcrumb-item"><a href="../dashboard.html"><i class="fa-solid fa-house"></i></a></li>
+              <li class="breadcrumb-item"><a href="list_venta.html">Ventas</a></li>
+              <li class="breadcrumb-item active"><span>POS</span></li>
+            </ol>
+          </nav>
+        </div>
+        <a href="list_venta.html" class="btn btn-light border pos-btn">
+          <i class="fa-solid fa-list me-2"></i> Ver ventas
+        </a>
+      </div>
+    </div>
+
+    <div id="alertas"></div>
+    <div id="estado-turno" class="alert alert-info py-2 px-3 small">
+      <i class="fa-solid fa-spinner fa-spin me-2"></i> Consultando turno de caja...
+    </div>
+
+    <div class="row g-3">
+      <section class="col-12 col-lg-7">
+        <div class="card rounded-4 mb-3">
+          <div class="card-body">
+            <div class="row g-2">
+              <div class="col-12 col-md-6">
+                <label for="buscar-producto" class="form-label small text-muted mb-1">
+                  <i class="fa-solid fa-magnifying-glass me-1"></i> Buscar (F2)
+                </label>
+                <input type="search" class="form-control form-control-lg" id="buscar-producto"
+                       placeholder="Nombre, SKU o código de barras">
+              </div>
+              <div class="col-12 col-md-6">
+                <label for="codigo-barras" class="form-label small text-muted mb-1">
+                  <i class="fa-solid fa-barcode me-1"></i> Lector de código (F4 + Enter)
+                </label>
+                <input type="text" class="form-control form-control-lg" id="codigo-barras"
+                       placeholder="Escanee o escriba y pulse Enter" autocomplete="off">
+              </div>
+            </div>
+            <div id="categorias" class="d-flex flex-wrap gap-2 mt-3">
+              <button type="button" class="btn btn-sm btn-primary pos-chip" data-categoria="">
+                <i class="fa-solid fa-border-all me-1"></i> Todos
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card rounded-4">
+          <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <h5 class="card-title mb-0"><i class="fa-solid fa-grip me-2"></i> Productos</h5>
+              <small class="text-muted" id="contador-productos">—</small>
+            </div>
+            <div id="productos" class="row row-cols-2 row-cols-md-3 g-2">
+              <div class="col"><div class="table-state text-center p-4">
+                <i class="fa-solid fa-spinner fa-spin"></i> Cargando productos...
+              </div></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="col-12 col-lg-5">
+        <div class="card rounded-4 sticky-lg-top" style="top: 1rem;">
+          <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <h5 class="card-title mb-0"><i class="fa-solid fa-cart-shopping me-2"></i> Carrito</h5>
+              <button type="button" class="btn btn-sm btn-outline-danger" id="btn-limpiar">
+                <i class="fa-solid fa-trash me-1"></i> Limpiar
+              </button>
+            </div>
+
+            <div class="table-responsive" style="max-height: 42vh;">
+              <table class="table table-sm align-middle pos-carrito mb-0">
+                <thead class="table-light">
+                  <tr>
+                    <th>Producto</th>
+                    <th class="text-center" style="width: 118px;">Cant.</th>
+                    <th class="text-end">Valor</th>
+                  </tr>
+                </thead>
+                <tbody id="carrito-items"></tbody>
+              </table>
+            </div>
+
+            <div id="carrito-vacio" class="text-center text-muted py-4">
+              <i class="fa-solid fa-basket-shopping fa-2x mb-2 d-block"></i>
+              Agrega productos desde la izquierda
+            </div>
+
+            <hr class="my-3">
+
+            <div class="row g-2 mb-3">
+              <div class="col-12 col-sm-6">
+                <label for="tipo-servicio" class="form-label small text-muted mb-1">Tipo de servicio</label>
+                <select class="form-select form-select-lg" id="tipo-servicio">
+                  <option value="MOSTRADOR" selected>Mostrador</option>
+                  <option value="MESA">Mesa</option>
+                  <option value="PARA_LLEVAR">Para llevar</option>
+                  <option value="DOMICILIO">Domicilio</option>
+                </select>
+              </div>
+              <div class="col-12 col-sm-6 d-none" id="fila-mesa">
+                <label for="id-mesa" class="form-label small text-muted mb-1">Mesa</label>
+                <select class="form-select form-select-lg" id="id-mesa">
+                  <option value="">Seleccione...</option>
+                </select>
+              </div>
+              <div class="col-12">
+                <label for="cliente" class="form-label small text-muted mb-1">Cliente</label>
+                <div class="input-group">
+                  <input type="text" class="form-control form-control-lg" id="cliente"
+                         list="lista-clientes" value="Consumidor final">
+                  <datalist id="lista-clientes"><option value="Consumidor final"></option></datalist>
+                  <button type="button" class="btn btn-outline-primary" id="btn-cliente-rapido" title="Crear cliente rápido">
+                    <i class="fa-solid fa-user-plus"></i>
+                  </button>
+                </div>
+              </div>
+              <div class="col-12 d-none" id="fila-direccion">
+                <label for="direccion" class="form-label small text-muted mb-1">Dirección de entrega</label>
+                <input type="text" class="form-control form-control-lg" id="direccion" placeholder="Calle, número, barrio">
+              </div>
+              <div class="col-12">
+                <label for="observaciones" class="form-label small text-muted mb-1">Observaciones de la venta</label>
+                <textarea class="form-control" id="observaciones" rows="2" placeholder="Notas opcionales"></textarea>
+              </div>
+            </div>
+
+            <div class="row g-2 text-end mb-3">
+              <div class="col-6"><small class="text-muted d-block">Subtotal</small><span id="subtotal">$ 0</span></div>
+              <div class="col-6"><small class="text-muted d-block">Descuento</small><span id="descuento">$ 0</span></div>
+              <div class="col-6"><small class="text-muted d-block">Impuesto</small><span id="impuesto">$ 0</span></div>
+              <div class="col-6"><small class="fw-bold d-block">Total</small><span class="fs-4 fw-bold text-primary" id="total">$ 0</span></div>
+            </div>
+
+            <div class="d-grid gap-2">
+              <button type="button" class="btn btn-success btn-lg pos-btn" id="btn-cobrar">
+                <i class="fa-solid fa-cash-register me-2"></i> Cobrar (Ctrl+Enter)
+              </button>
+              <button type="button" class="btn btn-outline-info btn-lg pos-btn" id="btn-cocina">
+                <i class="fa-solid fa-fire me-2"></i> Enviar a cocina sin cobrar
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div class="modal fade" id="modal-cobro" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-content rounded-4">
+        <div class="modal-header bg-success text-white">
+          <h5 class="modal-title"><i class="fa-solid fa-cash-register me-2"></i> Cobrar venta</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <div class="modal-body">
+          <div id="turno-cobro" class="alert alert-info small py-2 px-3">—</div>
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <h6 class="text-uppercase text-muted small fw-bold mb-0">Pagos mixtos</h6>
+            <button type="button" class="btn btn-sm btn-outline-success" id="btn-agregar-pago">
+              <i class="fa-solid fa-plus me-1"></i> Agregar pago
+            </button>
+          </div>
+          <div id="pagos-lista"></div>
+
+          <div class="row g-2 mt-3">
+            <div class="col-12 col-md-4">
+              <label for="recibido" class="form-label small text-muted mb-1">Recibido en efectivo</label>
+              <input type="number" min="0" step="1" class="form-control form-control-lg" id="recibido" placeholder="0">
+            </div>
+            <div class="col-12 col-md-4">
+              <label for="cambio" class="form-label small text-muted mb-1">Cambio (no se guarda)</label>
+              <input type="text" class="form-control form-control-lg" id="cambio" value="$ 0" readonly>
+            </div>
+            <div class="col-12 col-md-4">
+              <label class="form-label small text-muted mb-1">Total a cobrar</label>
+              <div class="form-control form-control-lg fw-bold" id="total-cobro">$ 0</div>
+            </div>
+          </div>
+          <p class="text-muted small mb-0 mt-2">
+            La suma de los pagos debe igualar el total. El cambio se calcula en pantalla y no se registra como pago.
+          </p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary flex-fill" data-bs-dismiss="modal">Cancelar</button>
+          <button type="button" class="btn btn-success flex-fill" id="btn-confirmar-cobro">
+            <i class="fa-solid fa-check me-2"></i> Confirmar cobro
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal fade" id="modal-cliente" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content rounded-4">
+        <div class="modal-header bg-primary text-white">
+          <h5 class="modal-title"><i class="fa-solid fa-user-plus me-2"></i> Cliente rápido</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <form id="form-cliente">
+          <div class="modal-body">
+            <div class="mb-3">
+              <label for="cliente-nombre" class="form-label">Nombre</label>
+              <input type="text" class="form-control" id="cliente-nombre" required>
+            </div>
+            <div class="row g-2">
+              <div class="col-12 col-sm-6">
+                <label for="cliente-documento" class="form-label">Documento / NIT</label>
+                <input type="text" class="form-control" id="cliente-documento">
+              </div>
+              <div class="col-12 col-sm-6">
+                <label for="cliente-telefono" class="form-label">Teléfono</label>
+                <input type="tel" class="form-control" id="cliente-telefono">
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+            <button type="submit" class="btn btn-primary"><i class="fa-solid fa-save me-2"></i> Guardar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal fade" id="modal-ticket" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+      <div class="modal-content rounded-4">
+        <div class="modal-header bg-dark text-white">
+          <h5 class="modal-title"><i class="fa-solid fa-receipt me-2"></i> Ticket</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <div class="modal-body">
+          <div class="text-center mb-3">
+            <div class="fw-bold" id="ticket-negocio">—</div>
+            <div class="small text-muted" id="ticket-numero">—</div>
+            <div class="small text-muted" id="ticket-fecha">—</div>
+          </div>
+          <div id="ticket-items" class="small mb-3"></div>
+          <div id="ticket-pagos" class="small mb-3"></div>
+          <div class="d-flex justify-content-between border-top pt-2 fw-bold">
+            <span>Total</span><span id="ticket-total">$ 0</span>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary flex-fill" data-bs-dismiss="modal">Cerrar</button>
+          <button type="button" class="btn btn-primary flex-fill" id="btn-imprimir-ticket">
+            <i class="fa-solid fa-print me-2"></i> Imprimir
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="../assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="../assets/js/config.js"></script>
+  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/layout.js"></script>
+  <script src="../assets/js/app.js"></script>
+  <script src="../assets/js/pages/pos.js"></script>
+  <script>Layout.init();</script>
+</body>
+</html>

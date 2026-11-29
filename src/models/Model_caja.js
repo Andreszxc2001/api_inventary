@@ -6,6 +6,7 @@
 //---------------------------------
 import { Supabase } from "../Services/supabase.js";
 import { ValidationError } from "../config/config/errors.js";
+import { llamarRpc } from "../functions/rpc.js";
 
 const TIPOS_MOVIMIENTO = ["INGRESO", "EGRESO", "RETIRO"];
 
@@ -119,47 +120,29 @@ export class Caja
     //------------------------------
     async abrirTurno(datos, actorId)
     {
-        const caja = await this.obtenerPorId(datos.id_caja);
+        const idCaja = Number(datos?.id_caja);
+        const saldo = Number(datos?.saldo_inicial ?? 0);
 
-        if (!caja || caja.activa === false)
+        if (!Number.isInteger(idCaja) || idCaja <= 0)
         {
-            throw new ValidationError("La caja indicada no existe o esta inactiva");
+            throw new ValidationError("El campo id_caja no es valido");
         }
 
-        const abierto = await this.db.consultar(
-            "turnos_caja",
-            { id_caja: datos.id_caja, estado: "ABIERTO" },
-            null,
-            1,
-            "id_turno"
-        );
-
-        if (!abierto.error && abierto.data && abierto.data.length > 0)
-        {
-            throw new ValidationError("La caja ya tiene un turno abierto");
-        }
-
-        const saldo = Number(datos.saldo_inicial ?? 0);
-
-        if (saldo < 0)
+        if (!Number.isFinite(saldo) || saldo < 0)
         {
             throw new ValidationError("El saldo inicial no puede ser negativo");
         }
 
-        const { data, error } = await this.db.insertar("turnos_caja", {
-            id_caja: datos.id_caja,
-            id_usuario: datos.id_usuario ?? actorId,
-            saldo_inicial: saldo,
-            estado: "ABIERTO",
-            observaciones: datos.observaciones ?? null
+        // La unicidad la garantiza el indice parcial de la BD: dos
+        // peticiones paralelas no pueden abrir el mismo turno.
+        const turno = await llamarRpc(this.db, "abrir_turno_caja", {
+            p_id_caja: idCaja,
+            p_saldo_inicial: saldo,
+            p_observaciones: datos.observaciones ?? null,
+            p_actor: actorId ?? null
         });
 
-        if (error || !data || data.length === 0)
-        {
-            throw new ValidationError("No se pudo abrir el turno de caja");
-        }
-
-        return data[0];
+        return Array.isArray(turno) ? turno[0] ?? null : turno;
     }
 
     //------------------------------
@@ -198,6 +181,11 @@ export class Caja
 
         for (const [columna, valor] of Object.entries(filtros || {}))
         {
+            if (columna === "fecha_desde" || columna === "fecha_hasta")
+            {
+                continue;
+            }
+
             if (valor !== undefined && valor !== null && String(valor).trim() !== "")
             {
                 limpios[columna] = valor;
@@ -217,7 +205,13 @@ export class Caja
             return [];
         }
 
-        return data || [];
+        const desde = String(filtros.fecha_desde || "").slice(0, 10);
+        const hasta = String(filtros.fecha_hasta || "").slice(0, 10);
+
+        return (data || []).filter((turno) => {
+            const dia = String(turno.fecha_apertura || "").slice(0, 10);
+            return (!desde || dia >= desde) && (!hasta || dia <= hasta);
+        });
     }
 
     //------------------------------
@@ -308,59 +302,107 @@ export class Caja
     //------------------------------
     async cerrarTurno(datos, actorId)
     {
-        const turno = await this.obtenerTurno(datos.id_turno);
+        const id = Number(datos?.id_turno);
+
+        if (!Number.isInteger(id) || id <= 0)
+        {
+            throw new ValidationError("El campo id_turno no es valido");
+        }
+
+        const desglose = datos.desglose && typeof datos.desglose === "object" && !Array.isArray(datos.desglose)
+            ? datos.desglose
+            : null;
+
+        if (desglose)
+        {
+            // El servidor calcula el total del desglose; el cliente
+            // solo envia cantidades por denominacion.
+            await llamarRpc(this.db, "cerrar_turno_con_desglose", {
+                p_id_turno: id,
+                p_desglose: desglose,
+                p_actor: actorId ?? null,
+                p_observaciones: datos.observaciones ?? null
+            });
+        }
+        else
+        {
+            await llamarRpc(this.db, "cerrar_turno", {
+                p_id_turno: id,
+                p_saldo_contado: datos.saldo_contado === undefined || datos.saldo_contado === ""
+                    ? null
+                    : Number(datos.saldo_contado),
+                p_actor: actorId ?? null,
+                p_observaciones: datos.observaciones ?? null
+            });
+        }
+
+        const turno = await this.obtenerTurno(id);
 
         if (!turno)
         {
-            throw new ValidationError("El turno indicado no existe");
+            throw new ValidationError("No se pudo consultar el turno cerrado");
         }
 
-        if (turno.estado !== "ABIERTO")
+        return turno;
+    }
+
+    //------------------------------
+    // Arqueo parcial / resumen
+    //------------------------------
+    async arqueo(id_turno)
+    {
+        const id = Number(id_turno);
+
+        if (!Number.isInteger(id) || id <= 0)
         {
-            throw new ValidationError("El turno ya esta cerrado");
+            throw new ValidationError("El campo id_turno no es valido");
         }
 
-        const movimientos = await this.obtenerMovimientos({ id_turno: datos.id_turno });
+        const datos = await llamarRpc(this.db, "arqueo_turno", { p_id_turno: id });
 
-        let esperado = Number(turno.saldo_inicial) || 0;
+        return Array.isArray(datos) ? datos[0] ?? null : datos ?? null;
+    }
 
-        for (const movimiento of movimientos)
+    //------------------------------
+    // Reporte por rango de fechas
+    //------------------------------
+    async reporte(filtros = {})
+    {
+        const fecha = (valor) =>
         {
-            if (String(movimiento.forma_pago).toUpperCase() !== "EFECTIVO")
+            if (valor === undefined || valor === null || valor === "") return null;
+            const texto = String(valor).slice(0, 10);
+
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(texto))
             {
-                continue;
+                throw new ValidationError("Las fechas deben tener formato YYYY-MM-DD");
             }
 
-            const valor = Number(movimiento.valor) || 0;
+            return texto;
+        };
 
-            if (movimiento.tipo === "INGRESO")
+        const entero = (valor) =>
+        {
+            if (valor === undefined || valor === null || valor === "") return null;
+            const numero = Number(valor);
+
+            if (!Number.isInteger(numero) || numero <= 0)
             {
-                esperado += valor;
+                throw new ValidationError("El filtro indicado no es valido");
             }
-            else if (movimiento.tipo === "EGRESO" || movimiento.tipo === "RETIRO")
-            {
-                esperado -= valor;
-            }
-        }
 
-        const contado = Number(datos.saldo_contado);
-        const saldoContado = Number.isFinite(contado) ? contado : esperado;
-        const diferencia = Number((saldoContado - esperado).toFixed(2));
+            return numero;
+        };
 
-        const { data, error } = await this.db.actualizar("turnos_caja", "id_turno", datos.id_turno, {
-            fecha_cierre: new Date().toISOString(),
-            saldo_esperado: Number(esperado.toFixed(2)),
-            saldo_contado: Number(saldoContado.toFixed(2)),
-            diferencia,
-            estado: "CERRADO",
-            observaciones: datos.observaciones ?? turno.observaciones
+        const datos = await llamarRpc(this.db, "reporte_caja", {
+            p_fecha_desde: fecha(filtros?.fecha_desde),
+            p_fecha_hasta: fecha(filtros?.fecha_hasta),
+            p_id_caja: entero(filtros?.id_caja),
+            p_id_usuario: entero(filtros?.id_usuario)
         });
 
-        if (error || !data || data.length === 0)
-        {
-            throw new ValidationError("No se pudo cerrar el turno de caja");
-        }
+        const resultado = Array.isArray(datos) ? datos[0] : datos;
 
-        return data[0];
+        return resultado || { turnos: [], por_cajero: [], total_diferencia: 0, total_cierres: 0 };
     }
 }

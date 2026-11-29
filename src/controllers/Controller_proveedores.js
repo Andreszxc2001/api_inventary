@@ -14,6 +14,7 @@ import { permisoRequerido } from "../config/config/permissions.js";
 import { ValidationError } from "../config/config/errors.js";
 import { crearControlador } from "./base.js";
 import { Proveedor } from "../models/Model_proveedores.js";
+import { validarDocumento, normalizarDocumento } from "../functions/documentos.js";
 
 //Valores permitidos de tipo_documento_enum
 const TIPOS_DOCUMENTO = ["CC", "NIT", "PT", "TI", "OTROS"];
@@ -80,6 +81,16 @@ export const Controller_proveedores =
                 return await procesarDetalle(action, entrada, env, metadata, actorId);
             }
 
+            if (action === "historial")
+            {
+                return await procesarHistorial(entrada, env, metadata);
+            }
+
+            if (["crear", "insertar", "editar", "actualizar"].includes(action))
+            {
+                await validarGestion(entrada, env, metadata);
+            }
+
             if (ACCIONES_CREAR.includes(action) && !actorId)
             {
                 throw new ValidationError("No se pudo identificar al usuario autenticado");
@@ -117,6 +128,65 @@ export const Controller_proveedores =
         }
     }
 };
+
+
+//------------------------------------//
+//Historial de compras al proveedor
+//------------------------------------//
+async function procesarHistorial(entrada, env, metadata)
+{
+    const idProveedor = entrada.id_proveedor;
+
+    if (!idProveedor)
+    {
+        throw new ValidationError("El campo id_proveedor es obligatorio");
+    }
+
+    const modelo = new Proveedor(env, metadata.access_token ?? null);
+    const proveedor = await modelo.obtenerPorId(idProveedor);
+
+    if (!proveedor)
+    {
+        throw new ValidationError("El proveedor indicado no existe");
+    }
+
+    const historial = await modelo.historial(idProveedor);
+
+    return ok(200, "Historial del proveedor obtenido", { proveedor, ...historial });
+}
+
+
+//------------------------------------//
+//Validaciones previas al CRUD (documento y duplicados)
+//------------------------------------//
+async function validarGestion(entrada, env, metadata)
+{
+    if (entrada.numero_documento !== undefined && entrada.numero_documento !== null)
+    {
+        entrada.numero_documento = normalizarDocumento(entrada.numero_documento);
+    }
+
+    if (entrada.tipo_documento !== undefined && entrada.numero_documento)
+    {
+        const problema = validarDocumento(entrada.tipo_documento, entrada.numero_documento);
+
+        if (problema)
+        {
+            throw new ValidationError(problema);
+        }
+    }
+
+    if (entrada.numero_documento)
+    {
+        const modelo = new Proveedor(env, metadata.access_token ?? null);
+        const existe = await modelo.verificar(entrada.numero_documento, entrada.id_proveedor);
+
+        if (existe)
+        {
+            throw new ValidationError(`El documento ${entrada.numero_documento} ya esta registrado para otro proveedor`);
+        }
+    }
+}
 
 
 //------------------------------------//
@@ -359,6 +429,13 @@ function validarProveedor(entrada)
         {
             throw new ValidationError(`El tipo de documento debe ser uno de: ${TIPOS_DOCUMENTO.join(", ")}`);
         }
+    }
+
+    const problemaDocumento = validarDocumento(entrada.tipo_documento, entrada.numero_documento);
+
+    if (problemaDocumento)
+    {
+        throw new ValidationError(problemaDocumento);
     }
 
     if (entrada.responsabilidad_tributaria !== undefined && entrada.responsabilidad_tributaria !== null && entrada.responsabilidad_tributaria !== "")

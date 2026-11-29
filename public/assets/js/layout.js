@@ -1,6 +1,6 @@
 /**
  * ============================================================
- *  API INVENTARIO - Layout compartido
+ *  NOVENTRA - Layout compartido
  * ============================================================
  *  Inyecta el header, el sidebar y el footer en cualquier
  *  pagina. El menu esta DEFINIDO UNA SOLA VEZ aqui, asi que
@@ -35,9 +35,13 @@
         tokens: { modulo: 'settings', opcion: 'manage_tokens' },
         clientes: { modulo: 'clientes', opcion: 'manage_clients' },
         proveedores: { modulo: 'proveedores', opcion: 'manage_suppliers' },
+        compras: { modulo: 'compras', opcion: 'manage_purchases' },
         productos: { modulo: 'inventario', opcion: 'manage_items' },
         inventario: { modulo: 'inventario', opcion: 'manage_items' },
         ventas: { modulo: 'ventas', opcion: 'manage_sales' },
+        caja: { modulo: 'caja', opcion: 'manage_cash' },
+        mesas: { modulo: 'mesas', opcion: 'manage_tables' },
+        cocina: { modulo: 'cocina', opcion: 'view_kitchen' },
         reportes: { modulo: 'reportes', opcion: 'view_reports' }
     };
 
@@ -66,21 +70,47 @@
                         ]
                     },
                     {
-                        id: 'productos', icono: 'fa-solid fa-drumstick-bite', texto: 'Productos',
-                        href: 'productos/view_productos.html'
-                    },
-                    {
-                        id: 'inventario', icono: 'fa-solid fa-boxes-stacked', texto: 'Inventario',
-                        href: 'inventario/view_inventario.html'
-                    },
-                    {
-                        id: 'ventas', icono: 'fa-solid fa-cash-register', texto: 'Ventas', recurso: 'ventas',
-                        href: 'ventas/list_venta.html'
-                    },
-                    {
-                        id: 'estadisticas', icono: 'fa-solid fa-chart-pie', texto: 'Estadísticas', recurso: 'reportes',
+                        id: 'compras', icono: 'fa-solid fa-file-invoice-dollar', texto: 'Compras', recurso: 'compras',
                         children: [
-                            { id: 'estadisticas-ver', texto: 'Ver estadísticas', href: 'estadisticas/ver_estadisticas.html' }
+                            { id: 'compras-crear', texto: 'Nueva compra', href: 'compras/crear_compra.html' },
+                            { id: 'compras-ver', texto: 'Gestionar compras', href: 'compras/view_compras.html' },
+                            { id: 'compras-articulos', texto: 'Artículos', href: 'compras/articulos.html' }
+                        ]
+                    },
+                    {
+                        id: 'productos', icono: 'fa-solid fa-drumstick-bite', texto: 'Productos', recurso: 'productos',
+                        children: [
+                            { id: 'productos-crear', texto: 'Nuevo producto', href: 'productos/view_productos.html' },
+                            { id: 'productos-lista', texto: 'Gestionar productos', href: 'productos/lista_productos.html' }
+                        ]
+                    },
+                    {
+                        id: 'inventario', icono: 'fa-solid fa-boxes-stacked', texto: 'Inventario', recurso: 'inventario',
+                        children: [
+                            { id: 'inventario', texto: 'Gestionar inventario', href: 'inventario/view_inventario.html' }
+                        ]
+                    },
+                    {
+                        id: 'ventas', icono: 'fa-solid fa-cash-register', texto: 'Ventas',
+                        children: [
+                            { id: 'ventas-pos', texto: 'POS', href: 'ventas/pos.html', recurso: 'ventas' },
+                            { id: 'ventas-crear', texto: 'Nueva venta', href: 'ventas/crear_venta.html', recurso: 'ventas' },
+                            { id: 'ventas', texto: 'Gestionar ventas', href: 'ventas/list_venta.html',  recurso: 'ventas' },
+                            { id: 'caja', texto: 'Caja', href: 'caja/view_caja.html', recurso: 'caja' }
+                        ]
+                    },
+                    {
+                        id: 'mesas', icono: 'fa-solid fa-chair', texto: 'Mesas', recurso: 'mesas',
+                        href: 'mesas/view_mesas.html'
+                    },
+                    {
+                        id: 'cocina', icono: 'fa-solid fa-fire-burner', texto: 'Cocina', recurso: 'cocina',
+                        href: 'cocina/view_cocina.html'
+                    },
+                    {
+                        id: 'reportes', icono: 'fa-solid fa-chart-pie', texto: 'Reportes', recurso: 'reportes',
+                        children: [
+                            { id: 'reportes-ver', texto: 'Ver reportes', href: 'reportes/view_reportes.html' }
                         ]
                     }
                 ]
@@ -194,6 +224,37 @@
     }
 
     //---------------------------------------------------------//
+    // Indicador de turno en la barra superior. Si no hay
+    // permiso de caja (o falla la consulta) se deja "Sin turno"
+    // sin interrumpir el resto del layout.
+    //---------------------------------------------------------//
+    async function actualizarIndicadorCaja() {
+        const nodo = document.getElementById('indicador-turno');
+        if (!nodo || !API.Sesion.activa() || !tienePermiso('caja', 'read')) return;
+
+        try {
+            const respuesta = await API.get('/api/caja', { query: { action: 'resumen' } });
+            const lista = Array.isArray(respuesta && respuesta.data) ? respuesta.data : [];
+            const turno = lista[0] || null;
+
+            if (!turno) {
+                nodo.innerHTML = '<i class="fa-solid fa-circle-xmark text-warning me-1"></i> Sin turno';
+                return;
+            }
+
+            const fecha = new Date(turno.fecha_apertura);
+            const hora = isNaN(fecha.getTime())
+                ? ''
+                : fecha.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' });
+
+            nodo.innerHTML = '<i class="fa-solid fa-circle-check text-success me-1"></i> '
+                + UI.esc('Turno abierto desde las ' + hora);
+        } catch (e) {
+            return;
+        }
+    }
+
+    //---------------------------------------------------------//
     // Datos del usuario para el header
     //---------------------------------------------------------//
     function nombreCompleto() {
@@ -260,6 +321,11 @@
         + '  </div>'
         + '  <nav class="header-nav ms-auto">'
         + '    <ul class="d-flex align-items-center list-unstyled mb-0">'
+        + '      <li class="nav-item d-none d-sm-block me-3">'
+        + '        <a class="nav-link nav-profile py-0 small text-muted" id="indicador-turno"'
+        + '           href="' + href('caja/view_caja.html') + '" title="Estado de la caja">'
+        + '          <i class="fa-solid fa-circle-xmark text-warning me-1"></i> Sin turno</a>'
+        + '      </li>'
         + '      <li class="nav-item dropdown pe-0">'
         + '        <a class="nav-link nav-profile d-flex align-items-center" href="#" id="profileDropdown"'
         + '           role="button" data-bs-toggle="dropdown" aria-expanded="false">'
@@ -480,10 +546,18 @@
     function cargarTomy() {
         if (global.Tomy || document.getElementById('tomy-script')) return;
 
+        if (!document.getElementById('tomy-contextos-script')) {
+            const contextos = document.createElement('script');
+            contextos.id = 'tomy-contextos-script';
+            contextos.src = RAIZ + 'assets/js/tomy-contextos.js';
+            contextos.async = false;
+            document.body.appendChild(contextos);
+        }
+
         const script = document.createElement('script');
         script.id = 'tomy-script';
         script.src = RAIZ + 'assets/js/tomy.js';
-        script.defer = true;
+        script.async = false;
         document.body.appendChild(script);
     }
 
@@ -549,6 +623,7 @@
         // app.js necesita que el header/sidebar ya existan
         if (window.App && typeof App.init === 'function') App.init();
 
+        await actualizarIndicadorCaja();
         marcarListo();
     }
 
@@ -558,6 +633,7 @@
         usuario: function () { return usuarioActual; },
         credenciales: function () { return credencialesActuales; },
         tienePermiso: tienePermiso,
+        actualizarIndicadorCaja: actualizarIndicadorCaja,
         esAdmin: esAdmin,
         nombreRol: nombreRol,
         href: href,

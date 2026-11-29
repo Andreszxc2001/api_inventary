@@ -6,6 +6,7 @@
 // (dias_credito, contacto_secundario, banco, etc.)
 //---------------------------------
 import { Supabase } from "../Services/supabase.js";
+import { ValidationError } from "../config/config/errors.js";
 
 //Select con los detalles embebidos (FK id_proveedor)
 const SELECT_PROVEEDOR = "*, detalles_proveedor(*)";
@@ -168,7 +169,13 @@ export class Proveedor
     //------------------------------
     async verificar(numero_documento, idExcluir = null)
     {
-        const { data, error } = await this.db.consultar('proveedores', { numero_documento }, null, 1, 'id_proveedor');
+        const { data, error } = await this.db.consultar(
+            'proveedores',
+            { numero_documento, fecha_eliminacion: null },
+            null,
+            1,
+            'id_proveedor'
+        );
 
         if (error || !data || data.length === 0)
         {
@@ -181,6 +188,41 @@ export class Proveedor
         }
 
         return data[0];
+    }
+
+    //------------------------------
+    // Historial: compras, total acumulado y ultima compra
+    //------------------------------
+    async historial(id_proveedor)
+    {
+        const { data, error } = await this.db.consultar(
+            'compras',
+            { id_proveedor },
+            { columna: 'fecha_compra', ascendente: false },
+            50,
+            'id_compra,numero_factura,fecha_compra,total,estado'
+        );
+
+        if (error)
+        {
+            throw new ValidationError('No se pudo consultar el historial del proveedor');
+        }
+
+        const compras = (data || [])
+            .filter((fila) => !fila.fecha_eliminacion && fila.estado !== 'CANCELADA')
+            .map((fila) => ({
+                id_compra: fila.id_compra,
+                numero_factura: fila.numero_factura,
+                fecha_compra: fila.fecha_compra,
+                total: Number(fila.total ?? 0),
+                estado: fila.estado
+            }));
+
+        return {
+            compras,
+            total_acumulado: Number(compras.reduce((acc, fila) => acc + fila.total, 0).toFixed(2)),
+            ultima_compra: compras.length ? compras[0].fecha_compra : null
+        };
     }
 
     //------------------------------

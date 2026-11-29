@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <title>Reportes | Noventra</title>
+
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/img/favicon/favicon-32x32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="../assets/img/favicon/apple-icon-180x180.png">
+  <link rel="manifest" href="../assets/img/favicon/manifest.json">
+
+  <script src="https://kit.fontawesome.com/3140323153.js" crossorigin="anonymous"></script>
+
+  <link href="../assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+  <link href="../assets/vendor/bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
+  <link href="../assets/vendor/boxicons/css/boxicons.min.css" rel="stylesheet">
+  <link href="../assets/vendor/simple-datatables/style.css" rel="stylesheet">
+  <link href="../assets/css/app.css" rel="stylesheet">
+</head>
+
+<body class="reportes-page" data-pagina="reportes" data-menu="principal" data-pagina-actual="reportes-ver">
+  <main id="main" class="main">
+
+    <div class="pagetitle">
+      <span class="reportes-eyebrow">Inteligencia de negocio</span>
+      <h1 class="reportes-titulo">
+        <span class="reportes-titulo-icono"><i class="fa-solid fa-chart-pie"></i></span>
+        Reportes y estadísticas
+      </h1>
+      <p class="reportes-subtitulo">Ventas, compras, inventario y detalle operativo con el mismo corte de fecha.</p>
+      <nav>
+        <ol class="breadcrumb">
+          <li class="breadcrumb-item"><a href="../dashboard.html">Inicio</a></li>
+          <li class="breadcrumb-item active">Reportes</li>
+        </ol>
+      </nav>
+    </div>
+
+    <div class="reportes-nav" aria-label="Secciones de reportes">
+      <a class="reportes-chip" href="#reportes-resumen"><i class="fa-solid fa-gauge-high me-1"></i> Resumen</a>
+      <a class="reportes-chip" href="#reportes-ventas"><i class="fa-solid fa-burger me-1"></i> Ventas</a>
+      <a class="reportes-chip" href="#reportes-compras"><i class="fa-solid fa-truck me-1"></i> Compras</a>
+      <a class="reportes-chip" href="#reportes-inventario"><i class="fa-solid fa-boxes-stacked me-1"></i> Inventario</a>
+      <a class="reportes-chip" href="#reportes-detalle"><i class="fa-solid fa-list-check me-1"></i> Detalle</a>
+    </div>
+
+    <div id="alertas"></div>
+
+    <section class="section" id="reportes-filtros">
+      <div class="card reportes-card">
+        <div class="card-body reportes-toolbar">
+          <div class="row g-3 align-items-end">
+            <div class="col-md-3">
+              <label class="form-label small text-muted mb-1" for="rango-tipo">Periodo</label>
+              <select id="rango-tipo" class="form-select form-select-sm">
+                <option value="hoy">Hoy</option>
+                <option value="ayer">Ayer</option>
+                <option value="7d">Últimos 7 días</option>
+                <option value="mes">Mes actual</option>
+                <option value="personalizado">Personalizado</option>
+              </select>
+            </div>
+            <div class="col-md-3 d-none" id="rango-personalizado">
+              <div class="row g-2">
+                <div class="col-6">
+                  <label class="form-label small text-muted mb-1" for="rango-desde">Desde</label>
+                  <input type="date" id="rango-desde" class="form-control form-control-sm">
+                </div>
+                <div class="col-6">
+                  <label class="form-label small text-muted mb-1" for="rango-hasta">Hasta</label>
+                  <input type="date" id="rango-hasta" class="form-control form-control-sm">
+                </div>
+              </div>
+            </div>
+            <div class="col-md-2">
+              <label class="form-label small text-muted mb-1" for="rango-granularidad">Granularidad</label>
+              <select id="rango-granularidad" class="form-select form-select-sm">
+                <option value="dia">Por día</option>
+                <option value="hora">Por hora</option>
+              </select>
+            </div>
+            <div class="col-md-2">
+              <label class="form-label small text-muted mb-1" for="rango-estados">Estados</label>
+              <select id="rango-estados" class="form-select form-select-sm">
+                <option value="entregados">Entregados</option>
+                <option value="entregados-confirmados">Confirmados + entregados</option>
+              </select>
+            </div>
+            <div class="col-md-2">
+              <button id="rango-aplicar" type="button" class="btn btn-sm btn-primary w-100">
+                <i class="fa-solid fa-rotate-right me-1"></i> Aplicar
+              </button>
+            </div>
+            <div class="col-md-12 d-flex flex-wrap justify-content-between align-items-center gap-2">
+              <small class="text-muted">Rango aplicado: <span id="rango-etiqueta" class="fw-semibold"></span> (hora de Bogotá)</small>
+              <div class="d-flex flex-wrap gap-2">
+                <button id="reportes-exportar-excel" type="button" class="btn btn-sm btn-primary" data-exportar="excel">
+                  <i class="fa-solid fa-file-excel me-1"></i> Exportar Excel
+                </button>
+                <button id="reportes-exportar-todo" type="button" class="btn btn-sm btn-outline-success" data-exportar="todo">
+                  <i class="fa-solid fa-file-csv me-1"></i> Exportar CSV
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="reportes-resumen">
+      <div class="row g-3" data-requiere-reportes>
+        <div class="col-6 col-xl-2">
+          <div class="card reportes-card reportes-kpi h-100">
+            <div class="card-body">
+              <span class="reportes-kpi-label">Ingresos</span>
+              <strong class="reportes-kpi-valor" id="rep-kpi-ingreso">—</strong>
+            </div>
+          </div>
+        </div>
+        <div class="col-6 col-xl-2">
+          <div class="card reportes-card reportes-kpi h-100">
+            <div class="card-body">
+              <span class="reportes-kpi-label">Pedidos</span>
+              <strong class="reportes-kpi-valor" id="rep-kpi-pedidos">—</strong>
+            </div>
+          </div>
+        </div>
+        <div class="col-6 col-xl-2">
+          <div class="card reportes-card reportes-kpi h-100">
+            <div class="card-body">
+              <span class="reportes-kpi-label">Ticket promedio</span>
+              <strong class="reportes-kpi-valor" id="rep-kpi-ticket">—</strong>
+            </div>
+          </div>
+        </div>
+        <div class="col-6 col-xl-2">
+          <div class="card reportes-card reportes-kpi h-100">
+            <div class="card-body">
+              <span class="reportes-kpi-label">Margen</span>
+              <strong class="reportes-kpi-valor" id="rep-kpi-margen">—</strong>
+              <small class="reportes-kpi-nota" id="rep-kpi-margen-porcentaje"></small>
+            </div>
+          </div>
+        </div>
+        <div class="col-6 col-xl-2">
+          <div class="card reportes-card reportes-kpi h-100">
+            <div class="card-body">
+              <span class="reportes-kpi-label">Cancelaciones</span>
+              <strong class="reportes-kpi-valor" id="rep-kpi-cancelaciones">—</strong>
+            </div>
+          </div>
+        </div>
+        <div class="col-6 col-xl-2">
+          <div class="card reportes-card reportes-kpi h-100">
+            <div class="card-body">
+              <span class="reportes-kpi-label">Efectivo esperado</span>
+              <strong class="reportes-kpi-valor" id="rep-kpi-efectivo">—</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="row g-3 mt-1">
+        <div class="col-xl-8">
+          <div class="card reportes-card h-100" data-requiere-reportes>
+            <div class="card-header reportes-card-header">
+              <div class="reportes-card-icono"><i class="fa-solid fa-chart-column"></i></div>
+              <div>
+                <h5 class="mb-0">Ventas por periodo</h5>
+                <small>Comparación con el periodo anterior</small>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="reportes-chart" id="chart-ventas-reportes"></div>
+            </div>
+          </div>
+        </div>
+        <div class="col-xl-4">
+          <div class="card reportes-card h-100" data-requiere-reportes>
+            <div class="card-header reportes-card-header">
+              <div class="reportes-card-icono"><i class="fa-solid fa-utensils"></i></div>
+              <div>
+                <h5 class="mb-0">Tipo de servicio</h5>
+                <small>Distribución de pedidos</small>
+              </div>
+              <button type="button" class="btn btn-sm btn-outline-success ms-auto reportes-btn-csv" data-exportar="servicios">
+                <i class="fa-solid fa-file-csv"></i>
+              </button>
+            </div>
+            <div class="card-body">
+              <div class="table-responsive reportes-table-wrap">
+                <table class="table reportes-table align-middle mb-0">
+                  <thead><tr></tr></thead>
+                  <tbody id="rep-servicios" data-columnas-dinamicas></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="reportes-ventas">
+      <div class="reportes-seccion-titulo">
+        <span class="reportes-seccion-numero">01</span>
+        <div>
+          <h5>Ventas</h5>
+          <p>Qué se vendió, cómo se pagó y quién lo vendió.</p>
+        </div>
+      </div>
+      <div class="row g-3">
+        <div class="col-xl-6">
+          <div class="card reportes-card h-100" data-requiere-reportes>
+            <div class="card-header reportes-card-header">
+              <div class="reportes-card-icono"><i class="fa-solid fa-burger"></i></div>
+              <div>
+                <h5 class="mb-0">Productos vendidos</h5>
+                <small>Unidades, ingreso y margen</small>
+              </div>
+              <button type="button" class="btn btn-sm btn-outline-success ms-auto reportes-btn-csv" data-exportar="productos">
+                <i class="fa-solid fa-file-csv"></i>
+              </button>
+            </div>
+            <div class="card-body">
+              <div class="table-responsive reportes-table-wrap">
+                <table class="table reportes-table align-middle mb-0">
+                  <thead><tr></tr></thead>
+                  <tbody id="rep-productos" data-columnas-dinamicas></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="col-xl-6">
+          <div class="card reportes-card h-100" data-requiere-reportes>
+            <div class="card-header reportes-card-header">
+              <div class="reportes-card-icono"><i class="fa-solid fa-credit-card"></i></div>
+              <div>
+                <h5 class="mb-0">Formas de pago</h5>
+                <small>Ventas confirmadas por método</small>
+              </div>
+              <button type="button" class="btn btn-sm btn-outline-success ms-auto reportes-btn-csv" data-exportar="pagos">
+                <i class="fa-solid fa-file-csv"></i>
+              </button>
+            </div>
+            <div class="card-body">
+              <div class="table-responsive reportes-table-wrap">
+                <table class="table reportes-table align-middle mb-0">
+                  <thead><tr></tr></thead>
+                  <tbody id="rep-pagos" data-columnas-dinamicas></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="col-xl-6">
+          <div class="card reportes-card h-100" data-requiere-reportes>
+            <div class="card-header reportes-card-header">
+              <div class="reportes-card-icono"><i class="fa-solid fa-layer-group"></i></div>
+              <div>
+                <h5 class="mb-0">Categorías</h5>
+                <small>Ingreso por línea de negocio</small>
+              </div>
+              <button type="button" class="btn btn-sm btn-outline-success ms-auto reportes-btn-csv" data-exportar="categorias">
+                <i class="fa-solid fa-file-csv"></i>
+              </button>
+            </div>
+            <div class="card-body">
+              <div class="table-responsive reportes-table-wrap">
+                <table class="table reportes-table align-middle mb-0">
+                  <thead><tr></tr></thead>
+                  <tbody id="rep-categorias" data-columnas-dinamicas></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="col-xl-6">
+          <div class="card reportes-card h-100" data-requiere-reportes>
+            <div class="card-header reportes-card-header">
+              <div class="reportes-card-icono"><i class="fa-solid fa-user-tie"></i></div>
+              <div>
+                <h5 class="mb-0">Cajeros</h5>
+                <small>Productividad por usuario</small>
+              </div>
+              <button type="button" class="btn btn-sm btn-outline-success ms-auto reportes-btn-csv" data-exportar="cajeros">
+                <i class="fa-solid fa-file-csv"></i>
+              </button>
+            </div>
+            <div class="card-body">
+              <div class="table-responsive reportes-table-wrap">
+                <table class="table reportes-table align-middle mb-0">
+                  <thead><tr></tr></thead>
+                  <tbody id="rep-cajeros" data-columnas-dinamicas></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="col-12">
+          <div class="card reportes-card" data-requiere-reportes>
+            <div class="card-header reportes-card-header">
+              <div class="reportes-card-icono"><i class="fa-solid fa-clock"></i></div>
+              <div>
+                <h5 class="mb-0">Mapa de calor día/hora</h5>
+                <small>Pedidos por franja horaria</small>
+              </div>
+              <button type="button" class="btn btn-sm btn-outline-success ms-auto reportes-btn-csv" data-exportar="heatmap">
+                <i class="fa-solid fa-file-csv"></i>
+              </button>
+            </div>
+            <div class="card-body">
+              <div class="reportes-chart reportes-chart-lg" id="chart-calor-reportes"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="reportes-compras">
+      <div class="reportes-seccion-titulo">
+        <span class="reportes-seccion-numero">02</span>
+        <div>
+          <h5>Compras</h5>
+          <p>Gasto por proveedor, evolución diaria y costos de insumos.</p>
+        </div>
+      </div>
+      <div class="row g-3">
+        <div class="col-xl-6">
+          <div class="card reportes-card h-100" data-requiere-reportes>
+            <div class="card-header reportes-card-header">
+              <div class="reportes-card-icono"><i class="fa-solid fa-truck"></i></div>
+              <div>
+                <h5 class="mb-0">Compras por proveedor</h5>
+                <small>Gasto y número de compras</small>
+              </div>
+              <button type="button" class="btn btn-sm btn-outline-success ms-auto reportes-btn-csv" data-exportar="compras">
+                <i class="fa-solid fa-file-csv"></i>
+              </button>
+            </div>
+            <div class="card-body">
+              <div class="table-responsive reportes-table-wrap">
+                <table class="table reportes-table align-middle mb-0">
+                  <thead><tr></tr></thead>
+                  <tbody id="rep-compras" data-columnas-dinamicas></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="col-xl-6">
+          <div class="card reportes-card h-100" data-requiere-reportes>
+            <div class="card-header reportes-card-header">
+              <div class="reportes-card-icono"><i class="fa-solid fa-calendar-days"></i></div>
+              <div>
+                <h5 class="mb-0">Compras por periodo</h5>
+                <small>Gasto diario del rango seleccionado</small>
+              </div>
+              <button type="button" class="btn btn-sm btn-outline-success ms-auto reportes-btn-csv" data-exportar="compras">
+                <i class="fa-solid fa-file-csv"></i>
+              </button>
+            </div>
+            <div class="card-body">
+              <div class="reportes-chart" id="chart-compras-reportes"></div>
+              <div class="table-responsive reportes-table-wrap mt-3">
+                <table class="table reportes-table align-middle mb-0">
+                  <thead><tr></tr></thead>
+                  <tbody id="rep-compras-periodo" data-columnas-dinamicas></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="col-12">
+          <div class="card reportes-card" data-requiere-reportes>
+            <div class="card-header reportes-card-header">
+              <div class="reportes-card-icono"><i class="fa-solid fa-arrow-trend-up"></i></div>
+              <div>
+                <h5 class="mb-0">Evolución de costos</h5>
+                <small>Precio de los insumos más usados</small>
+              </div>
+              <button type="button" class="btn btn-sm btn-outline-success ms-auto reportes-btn-csv" data-exportar="costos">
+                <i class="fa-solid fa-file-csv"></i>
+              </button>
+            </div>
+            <div class="card-body">
+              <div class="table-responsive reportes-table-wrap">
+                <table class="table reportes-table align-middle mb-0">
+                  <thead><tr></tr></thead>
+                  <tbody id="rep-costos" data-columnas-dinamicas></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="reportes-inventario">
+      <div class="reportes-seccion-titulo">
+        <span class="reportes-seccion-numero">03</span>
+        <div>
+          <h5>Inventario</h5>
+          <p>Valor en stock, alertas, vencimientos y mermas.</p>
+        </div>
+      </div>
+      <div class="row g-3">
+        <div class="col-6 col-lg-3">
+          <div class="card reportes-card reportes-kpi h-100" data-requiere-reportes>
+            <div class="card-body">
+              <span class="reportes-kpi-label">Valor del inventario</span>
+              <strong class="reportes-kpi-valor" id="rep-inv-valor">—</strong>
+            </div>
+          </div>
+        </div>
+        <div class="col-6 col-lg-3">
+          <div class="card reportes-card reportes-kpi h-100" data-requiere-reportes>
+            <div class="card-body">
+              <span class="reportes-kpi-label">Bajo mínimo</span>
+              <strong class="reportes-kpi-valor" id="rep-inv-bajo">—</strong>
+            </div>
+          </div>
+        </div>
+        <div class="col-6 col-lg-3">
+          <div class="card reportes-card reportes-kpi h-100" data-requiere-reportes>
+            <div class="card-body">
+              <span class="reportes-kpi-label">Lotes por vencer</span>
+              <strong class="reportes-kpi-valor" id="rep-inv-lotes">—</strong>
+            </div>
+          </div>
+        </div>
+        <div class="col-6 col-lg-3">
+          <div class="card reportes-card reportes-kpi h-100" data-requiere-reportes>
+            <div class="card-body">
+              <span class="reportes-kpi-label">Mermas del periodo</span>
+              <strong class="reportes-kpi-valor" id="rep-inv-mermas">—</strong>
+            </div>
+          </div>
+        </div>
+        <div class="col-xl-6">
+          <div class="card reportes-card h-100" data-requiere-reportes>
+            <div class="card-header reportes-card-header">
+              <div class="reportes-card-icono"><i class="fa-solid fa-triangle-exclamation"></i></div>
+              <div>
+                <h5 class="mb-0">Stock bajo</h5>
+                <small>Reponer antes de seguir vendiendo</small>
+              </div>
+              <button type="button" class="btn btn-sm btn-outline-success ms-auto reportes-btn-csv" data-exportar="inventario">
+                <i class="fa-solid fa-file-csv"></i>
+              </button>
+            </div>
+            <div class="card-body">
+              <div class="table-responsive reportes-table-wrap">
+                <table class="table reportes-table align-middle mb-0">
+                  <thead><tr></tr></thead>
+                  <tbody id="rep-inventario-bajo" data-columnas-dinamicas></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="col-xl-6">
+          <div class="card reportes-card h-100" data-requiere-reportes>
+            <div class="card-header reportes-card-header">
+              <div class="reportes-card-icono"><i class="fa-solid fa-hourglass-half"></i></div>
+              <div>
+                <h5 class="mb-0">Lotes por vencer</h5>
+                <small>Próximos 30 días</small>
+              </div>
+              <button type="button" class="btn btn-sm btn-outline-success ms-auto reportes-btn-csv" data-exportar="inventario">
+                <i class="fa-solid fa-file-csv"></i>
+              </button>
+            </div>
+            <div class="card-body">
+              <div class="table-responsive reportes-table-wrap">
+                <table class="table reportes-table align-middle mb-0">
+                  <thead><tr></tr></thead>
+                  <tbody id="rep-inventario-lotes" data-columnas-dinamicas></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="col-12">
+          <div class="card reportes-card" data-requiere-reportes>
+            <div class="card-header reportes-card-header">
+              <div class="reportes-card-icono"><i class="fa-solid fa-coins"></i></div>
+              <div>
+                <h5 class="mb-0">Rentabilidad por producto</h5>
+                <small>Margen real del periodo</small>
+              </div>
+              <button type="button" class="btn btn-sm btn-outline-success ms-auto reportes-btn-csv" data-exportar="rentabilidad">
+                <i class="fa-solid fa-file-csv"></i>
+              </button>
+            </div>
+            <div class="card-body">
+              <div class="table-responsive reportes-table-wrap">
+                <table class="table reportes-table align-middle mb-0">
+                  <thead><tr></tr></thead>
+                  <tbody id="rep-rentabilidad" data-columnas-dinamicas></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="reportes-detalle">
+      <div class="reportes-seccion-titulo">
+        <span class="reportes-seccion-numero">04</span>
+        <div>
+          <h5>Detalle y operación</h5>
+          <p>Venta por venta, últimos pedidos y turnos de caja.</p>
+        </div>
+      </div>
+      <div class="row g-3">
+        <div class="col-12">
+          <div class="card reportes-card" data-requiere-reportes>
+            <div class="card-header reportes-card-header">
+              <div class="reportes-card-icono"><i class="fa-solid fa-list-check"></i></div>
+              <div>
+                <h5 class="mb-0">Reporte detallado de ventas</h5>
+                <small>Todas las ventas del rango; abre cada pedido para ver el comprobante</small>
+              </div>
+              <button type="button" class="btn btn-sm btn-outline-success ms-auto reportes-btn-csv" data-exportar="detalle">
+                <i class="fa-solid fa-file-csv"></i>
+              </button>
+            </div>
+            <div class="card-body">
+              <div class="table-responsive reportes-table-wrap">
+                <table class="table reportes-table align-middle mb-0">
+                  <thead><tr></tr></thead>
+                  <tbody id="rep-detalle-ventas" data-columnas-dinamicas></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="col-xl-7">
+          <div class="card reportes-card h-100" data-requiere-reportes>
+            <div class="card-header reportes-card-header">
+              <div class="reportes-card-icono"><i class="fa-solid fa-receipt"></i></div>
+              <div>
+                <h5 class="mb-0">Últimas ventas</h5>
+                <small>Resumen rápido del corte seleccionado</small>
+              </div>
+              <button type="button" class="btn btn-sm btn-outline-success ms-auto reportes-btn-csv" data-exportar="ultimas_ventas">
+                <i class="fa-solid fa-file-csv"></i>
+              </button>
+            </div>
+            <div class="card-body">
+              <div class="table-responsive reportes-table-wrap">
+                <table class="table reportes-table align-middle mb-0">
+                  <thead><tr></tr></thead>
+                  <tbody id="rep-ultimas-ventas" data-columnas-dinamicas></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="col-xl-5">
+          <div class="card reportes-card h-100" data-requiere-reportes>
+            <div class="card-header reportes-card-header">
+              <div class="reportes-card-icono"><i class="fa-solid fa-cash-register"></i></div>
+              <div>
+                <h5 class="mb-0">Turnos de caja</h5>
+                <small>Diferencias y efectivo esperado</small>
+              </div>
+              <button type="button" class="btn btn-sm btn-outline-success ms-auto reportes-btn-csv" data-exportar="caja">
+                <i class="fa-solid fa-file-csv"></i>
+              </button>
+            </div>
+            <div class="card-body">
+              <div class="table-responsive reportes-table-wrap">
+                <table class="table reportes-table align-middle mb-0">
+                  <thead><tr></tr></thead>
+                  <tbody id="rep-caja" data-columnas-dinamicas></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="../assets/vendor/apexcharts/apexcharts.min.js"></script>
+  <script src="../assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="../assets/vendor/simple-datatables/simple-datatables.js"></script>
+
+  <script src="../assets/js/config.js"></script>
+  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/layout.js"></script>
+  <script src="../assets/js/app.js"></script>
+  <script src="../assets/js/pages/dashboard.js"></script>
+  <script>Layout.init();</script>
+</body>
+</html>

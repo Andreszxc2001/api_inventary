@@ -919,6 +919,78 @@ Headers: `X-API-Key`, `Authorization: Bearer <token>`
 
 ---
 
+## 9. Mesas y Cocina
+
+Ejecuta primero `src/config/migraciones/011_mesas_cocina.sql` en Supabase. Necesitas permisos `mesas.manage_tables` y `cocina.view_kitchen` (o rol `Administrador`).
+
+### 9.1 Crear mesa
+
+```
+POST http://127.0.0.1:8787/api/mesas
+```
+
+```json
+{
+    "action": "crear",
+    "nombre": "Mesa 1",
+    "capacidad": 4,
+    "estado": "DISPONIBLE",
+    "activo": true
+}
+```
+
+### 9.2 Mapa de mesas
+
+```
+GET http://127.0.0.1:8787/api/mesas?action=mapa
+```
+
+Devuelve `id_venta`, `total`, `estado_venta` y `minutos_abiertos` por mesa.
+
+### 9.3 Acciones de mesa
+
+```json
+{ "action": "reservar", "id_mesa": 1 }
+{ "action": "liberar", "id_mesa": 1 }
+{ "action": "ocupar", "id_mesa": 1 }
+{ "action": "cambiar_mesa", "id_venta": 10, "id_mesa": 2 }
+```
+
+### 9.4 Abrir pedido en mesa
+
+```
+POST http://127.0.0.1:8787/api/ventas
+```
+
+```json
+{
+    "action": "crear",
+    "tipo_servicio": "MESA",
+    "id_mesa": 1,
+    "confirmar": true,
+    "detalles": [{ "id_producto": 1, "cantidad": 2 }]
+}
+```
+
+La mesa pasa a `OCUPADA` por trigger. No se puede abrir una segunda venta sobre la misma mesa.
+
+### 9.5 Cocina
+
+```
+GET http://127.0.0.1:8787/api/cocina
+GET http://127.0.0.1:8787/api/cocina?desde=2026-11-28T12:00:00.000Z
+```
+
+Cambiar estado:
+
+```json
+{ "action": "cambiar_estado", "id_venta": 10, "estado": "PREPARANDO" }
+```
+
+Transiciones: `CONFIRMADO → PREPARANDO → LISTO → ENTREGADO`. La mesa se libera al entregar con pago `CONFIRMADO` que cubra el total.
+
+---
+
 ## Resumen de errores
 
 | Código | Significado |

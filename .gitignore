@@ -167,3 +167,8 @@ dist
 .wrangler/
 
 /test
+/agentes_opencode
+/docs
+/postman
+/tests
+/README_ORDEN.md

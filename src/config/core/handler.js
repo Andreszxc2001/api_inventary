@@ -85,11 +85,9 @@ export async function handleRequest(request, env, context)
 
     try
         {
-                console.log('Iniciando handleRequest');
                 const url = new URL(request.url);
                 const method = request.method;
                 const path = url.pathname;
-                console.log('Request:', method, path);
 
                 //Respuesta preflight
                 if (method === 'OPTIONS') {
@@ -120,8 +118,6 @@ export async function handleRequest(request, env, context)
                     url
                 });
 
-                console.log('Resultado de routeRequest:', result);
-
                 const duration = endTimer(timer);
 
                 logRequest({
@@ -132,17 +128,14 @@ export async function handleRequest(request, env, context)
                     duration
                 });
 
-                console.log('Construyendo respuesta final');
-                const response = buildResponse({
+                return buildResponse({
                     ...result,
                     headers: buildSecurityHeaders(env)
                 });
-                console.log('Respuesta construida:', response.status);
-                return response;
             }
     catch (error)
             {
-                console.error('ERROR en handleRequest:', error);
+                console.error('[Handler] Error al procesar la solicitud');
                 const duration = endTimer(timer);
 
                 logRequest({
@@ -159,7 +152,6 @@ export async function handleRequest(request, env, context)
                     ? { error: error.message }
                     : { error: 'Internal server error' };
 
-                console.log('Retornando error:', status, body.error);
                 return buildResponse({
                     status,
                     body,

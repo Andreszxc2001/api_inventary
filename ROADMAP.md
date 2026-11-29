@@ -1,4 +1,4 @@
-# ROADMAP DEL SISTEMA — API DE INVENTARIO
+# ROADMAP DEL SISTEMA — NOVENTRA
 
 Lista de tareas para implementar el backend (`Cloudflare Worker + Supabase`) desde hoy en adelante.
 Marca las casillas a medida que avances. Este archivo vive junto al código para no perder el hilo.
@@ -28,13 +28,30 @@ Marca las casillas a medida que avances. Este archivo vive junto al código para
 - [x] **MODULO PRODUCTOS + RECETAS**: CRUD de `productos` (`PREPARADO`, `DIRECTO`, `ELABORADO`), recetas en `detalle_producto`, costo de preparacion y produccion a stock (`Model_productos`, `Controller_productos`)
 - [x] **MODULO COMPRAS**: CRUD, recepcion con lotes/FEFO, costo promedio ponderado, movimientos y cancelacion (`Model_compras`, `Controller_compras`)
 - [x] **MODULO VENTAS**: creacion con detalle/pagos, confirmacion con descuento de receta, cancelacion con reposicion y registro de pagos (`Model_ventas`, `Controller_ventas`)
-- [x] **MODULO CAJA**: CRUD de cajas, apertura/cierre de turnos, movimientos y resumen (`Model_caja`, `Controller_caja`)
+- [x] **MODULO CAJA**: CRUD de cajas, apertura/cierre de turnos, movimientos y resumen (`Model_caja`, `Controller_caja`); ampliado por el agente 05 con arqueo, desglose COP, reporte y pantalla web
 - [x] Rutas registradas en `src/config/core/router.js`: `/api/articulos`, `/api/inventario` (alias), `/api/categorias`, `/api/unidades`, `/api/productos`, `/api/compras`, `/api/ventas`, `/api/caja`, `/api/movimientos-inventario`
 - [x] Prueba E2E contra Supabase: 27/27 pasos (categorias, unidades, articulos, recetas, compras/recepcion, ajustes, ventas/confirmacion/cancelacion, pagos, caja/turnos/movimientos), datos temporales eliminados
-- [ ] RBAC: faltan en Supabase los modulos/opciones `compras`, `caja` y opciones de inventario (`manage_categories`, `manage_units`, `manage_products`, `manage_recipes`, `manage_movements`); hoy solo funciona el rol `Administrador` (bypass). Sembrar permisos para roles no admin
-- [ ] Transacciones: Supabase/PostgREST no expone transacciones multi-tabla sin RPC; recepcion de compras y confirmacion de ventas son secuenciales (riesgo de aplicacion parcial si falla un paso intermedio)
+- [x] **MODULO MESAS + COCINA** (agente 01): mapa de mesas, ABM, apertura de pedido `tipo_servicio=MESA`, traslado, RPCs de estado y tablero kanban con alerta >15 min (`Model_mesas`, `Controller_mesas`, `Model_cocina`, `Controller_cocina`, `011_mesas_cocina.sql`, vistas `public/mesas` y `public/cocina`)
+- [x] **MODULO POS / VENTAS** (agente 02): pantalla `public/ventas/pos.html`, pagos mixtos con turno abierto, ticket, buscador ligero, filtros en el listado y RPCs de cobro/numeracion/confirmacion (`012_pos_ventas.sql`, `docs/ventas.md`)
+- [x] RBAC: modulos/opciones `compras`, `caja`, `mesas`, `cocina` y opciones de inventario sembrados en `001_funciones_negocio.sql`; roles `Cajero`, `Cocina`, `Inventarista`, `Gerente` con `rpmos`. Pendiente ejecutar la migracion en Supabase
+- [x] **MODULO INVENTARIO/PRODUCTOS COMPLETO** (agente 03): `/api/lotes`, kardex con saldo, conversion de unidades, recalculo de costos, alertas, conteo transaccional por RPC, importacion CSV y pantallas de inventario/productos (`013_inventario_productos.sql`, `docs/inventario.md`)
+- [ ] Aplicar `013_inventario_productos.sql` en Supabase y probar con Postman/curl el flujo de conteo, costos y vencimientos (datos de prueba temporales)
+- [x] **MODULO CAJA COMPLETO** (agente 05): turno único por caja/cajero con índices parciales, RPC de apertura/cierre con desglose, arqueo parcial, resumen por forma de pago, reporte por rango, historial/cierre Z e indicador de turno en el header (`015_caja_turnos.sql`, `public/caja/view_caja.html`, `docs/caja.md`)
+- [ ] Aplicar `015_caja_turnos.sql` en Supabase y probar concurrencia de apertura, cierre con/sin desglose, observación obligatoria con diferencia y reporte (datos de prueba temporales)
+- [x] **MODULO DASHBOARD/REPORTES** (agente 06): `GET /api/dashboard?widget=...` con 14 widgets agregados en la RPC `016_dashboard.sql`, caché por rol/usuario/filtros, exportación CSV, panel con datos reales y estado del sistema, `public/reportes/view_reportes.html` rediseñado con resumen, ventas, compras por periodo, inventario, detalle venta por venta, consolidado CSV y exportación Excel con diseño de 6 hojas; indicador local en tablas/gráficos sin overlay automático en formularios (`docs/reportes.md`)
+- [ ] Aplicar `016_dashboard.sql` en Supabase, cargar 100k ventas de prueba, verificar 3 comprobaciones SQL y `EXPLAIN`, y borrar los datos temporales
+- [ ] Transacciones: RPCs creados en `001_funciones_negocio.sql`; `Model_compras` y `Model_caja` ya delegan en ellos. Falta integrar confirmacion/cancelacion de `Model_ventas` con el flujo concurrente de `012_pos_ventas.sql` (ver `docs/PENDIENTES.md`)
 - [ ] **Ejecutar `src/config/db.sql` en el SQL Editor de Supabase** (paso pendiente en el usuario)
-- [ ] **`test/` no corre: `@cloudflare/vitest-pool-workers@0.22.0` exige `vitest ^4.1.0` (el proyecto tiene `~5.0.1`) y ya no exporta `./config`**
+- [x] **Tests versionados en `tests/`: `vitest ~4.1.12` + plugin `cloudflareTest`; suite 49/49 al cierre del agente 06 (incluye `tests/dashboard.test.js`)**
+- [x] **VENTAS 3 PANTALLAS + COMPROBANTE + PDF**: alta, listado y detalle separados; comprobante PDF/imagen, caja existente, descarga de factura PDF con logo y descuento de inventario corregido (`019_ventas_caja_comprobante.sql`, `docs/ventas.md`)
+- [ ] Aplicar `019_ventas_caja_comprobante.sql` en Supabase y probar alta con descuento de stock, comprobante y PDF (datos de prueba temporales)
+- [x] **FIX CLIENTES RLS**: `src/config/migraciones/021_rls_clientes.sql` agrega la política `FOR ALL` que faltaba para `clientes` y `detalles_cliente` (la 016 solo dejó `SELECT`); documentado en `docs/clientes.md`. Falta ejecutarla en Supabase y probar alta/edición/detalles con un documento nuevo.
+- [x] **VISOR DE COMPROBANTE EN DETALLE DE VENTA**: miniatura y modal con imagen (PNG/JPG/WEBP) o iframe para PDF en `detalle_venta.html`, `ventas_detalle.js` y `app.css`; documentado en `docs/ventas.md`. Falta QA manual con una imagen subida.
+- [x] **VENTAS REDISEÑADAS + VISTA PDF + ESTADOS**: marca Noventra, loader centrado, toast único, iconos/tarjetas unificados, factura con vista previa sin descarga, acciones `marcar_pagada` y `reabrir` (`020_ventas_estados.sql`, `docs/ventas.md`)
+- [x] Aplicar `020_ventas_estados.sql` en Supabase (hecho por el usuario 2026-11-29). Falta QA manual de marcar pagada/reabrir con datos de prueba temporales.
+- [x] **TOMY CON CONTEXTO POR PÁGINA**: `tomy-contextos.js` describe las 30 pantallas, `tomy.js` selecciona el contexto según la ruta y `router.js` construye el system prompt con reglas inmutables; explica flujos de forma conversacional sin inventar datos. Falta QA en navegador y la spec 08 completa (datos reales/RBAC/herramientas) sigue pendiente.
+- [x] **TOMY CON WORKERS AI (GRATIS, SIN MISTRAL NI GROQ)**: `/api/tomy` usa `@cf/ibm-granite/granite-4.0-h-micro` via REST de Workers AI, el modelo liviano que sí responde en plan Free; `tests/tomy.test.js` verifica contexto, limpieza Markdown, ambos formatos de respuesta, error de token y variable faltante (4/4 OK). La llamada real devolvió 200 con texto; `@cf/zai-org/glm-5.3` da 403 porque exige Workers Paid. Falta QA en navegador.
+- [x] **AJUSTES COCINA/MESAS**: envío a cocina confirma inventario sin cobrar, items con `id_producto`, nombres reales de mesa en POS, polling incremental con `?desde=` y tests versionados (`tests/mesas_cocina.test.js`); documentado en `docs/mesas_cocina.md`. Siguen pendientes RLS de `011`, cobro que salta `LISTO` y QA en Supabase.
 
 ---
 
@@ -90,10 +107,10 @@ Marca las casillas a medida que avances. Este archivo vive junto al código para
 
 ## PRIORIDAD 6 — PRUEBAS  🟡
 
-- [ ] 6.1 Arreglar el runner: reinstalar `@cloudflare/vitest-pool-workers` (error del export `./config`)
-- [ ] 6.2 Tests de auth: login OK, login fallido xN → bloqueado, token expirado
-- [ ] 6.3 Tests de RLS: usuario A no ve data de usuario B
-- [ ] 6.4 Tests de seguridad: método no permitido, origin no permitido, payload grande, sin API Key
+- [x] 6.1 Arreglar el runner: `vitest ~4.1.12` + `defineConfig`/`cloudflareTest`
+- [ ] 6.2 Tests de auth: login OK, login fallido xN → bloqueado, token expirado (parcial: rate limiter cubierto)
+- [ ] 6.3 Tests de RLS contra Supabase: usuario A no ve data de usuario B
+- [x] 6.4 Tests de seguridad: API Key, origin/dominio, preflight y headers (payload grande pendiente)
 
 ---
 
@@ -117,6 +134,6 @@ Marca las casillas a medida que avances. Este archivo vive junto al código para
 6. **El rate limiter es por Worker**: sirve como primera barrera; el definitivo es el Rate Limiting/WAF de Cloudflare.
 7. **No loguear bodies**: los controladores ya no hacen `console.log(body)`. Mantener eso.
 8. **RBAC por claves**: el permiso se valida con las CLAVES de `modulos`/`opciones`/`permisos` en BD. El rol nombrado `Administrador` tiene bypass total (como casacloset).
-9. **`test/` está en `.gitignore`** (carpeta local de experimentos). Los tests reales deberían vivir en otra carpeta versionada. Además `@cloudflare/vitest-pool-workers@0.22.0` exige `vitest ^4.1.0`; alinearlo para que el runner funcione.
+9. **`test/` está en `.gitignore`** (experimentos). Los tests reales viven en `tests/` y corren con `pnpm test` (Vitest 4.1.12 + plugin de Cloudflare).
 10. **Mistral/Resend quedan disponibles** (`@mistralai/mistralai`, `src/Services/resend.js`), por si los usas para IA/emails.
 11. **AUTH HIBRIDO**: la tabla `usuarios` NO guarda `contrasena` ni `usuario`. El login (email+password) vive en Supabase Auth. Para crear un usuario, la API usa `crear_usuario_auth()` (admin API) que requiere `SUPABASE_SERVICE_KEY` (service_role) en `.dev.vars`/secrets. Sin esa clave, la creación de usuarios fallará (el login no la necesita).

@@ -1,6 +1,6 @@
 /**
  * ============================================================
- *  API INVENTARIO - Comportamientos del front
+ *  NOVENTRA - Comportamientos del front
  * ============================================================
  *  Base: Template Name: NiceAdmin
  *  https://bootstrapmade.com/nice-admin-bootstrap-admin-html-template/

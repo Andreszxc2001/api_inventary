@@ -1,5 +1,5 @@
 //====================================================
-// SISTEMA: API INVENTARIO
+// SISTEMA: NOVENTRA
 // MODULO: MAPA DE PERMISOS POR RECURSO
 //====================================================
 // Relaciona cada entidad del API con la CLAVE de
@@ -21,6 +21,7 @@ export const RECURSOS = {
     inventario: { modulo: 'inventario',    opcion: 'manage_items'      },
     articulos:  { modulo: 'inventario',    opcion: 'manage_items'      },
     categorias: { modulo: 'inventario',    opcion: 'manage_categories' },
+    lotes:      { modulo: 'inventario',    opcion: 'manage_items'      },
     unidades:   { modulo: 'inventario',    opcion: 'manage_units'      },
     productos:  { modulo: 'inventario',    opcion: 'manage_products'   },
     recetas:    { modulo: 'inventario',    opcion: 'manage_recipes'    },
@@ -29,7 +30,10 @@ export const RECURSOS = {
     compras:    { modulo: 'compras',       opcion: 'manage_purchases'  },
     caja:       { modulo: 'caja',          opcion: 'manage_cash'       },
     ventas:     { modulo: 'ventas',        opcion: 'manage_sales'      },
-    reportes:   { modulo: 'reportes',      opcion: 'view_reports'      }
+    mesas:      { modulo: 'mesas',         opcion: 'manage_tables'     },
+    cocina:     { modulo: 'cocina',        opcion: 'view_kitchen'      },
+    reportes:   { modulo: 'reportes',      opcion: 'view_reports'      },
+    dashboard:  { modulo: 'reportes',      opcion: 'view_reports'      }
 };
 
 //Acciones del controlador -> clave de permiso
@@ -57,11 +61,19 @@ export const ACCIONES = {
     receta_editar:      'update',
     receta_eliminar:    'delete',
     recibir:            'update',
+    pendiente:          'update',
     confirmar:          'update',
     cancelar:           'update',
     pago_crear:         'create',
+    pago_insertar:      'create',
     pago_obtener:       'read',
     pago_listar:        'read',
+    pagar:              'update',
+    marcar_pagada:      'update',
+    reabrir:            'update',
+    ticket:             'read',
+    buscar_productos:   'read',
+    turno_actual:       'read',
     turno_abrir:        'create',
     turno_cerrar:       'update',
     turno_obtener:      'read',
@@ -69,7 +81,53 @@ export const ACCIONES = {
     movimiento_crear:   'create',
     movimiento_obtener: 'read',
     movimiento_listar:  'read',
-    resumen:            'read'
+    resumen:            'read',
+    arqueo:             'read',
+    reporte:            'read',
+    ocupar:             'update',
+    liberar:            'update',
+    reservar:           'update',
+    mapa:               'read',
+    cambiar_mesa:       'update',
+    cambiar_estado:     'update',
+    consultar:          'read',
+    verificar:          'read',
+    marcarUsado:        'update',
+    asignar:            'create',
+    eliminarRol:        'delete',
+    eliminarUno:        'delete',
+    movimientos:        'read',
+    historial:          'read',
+    producir:           'update',
+    movimiento_insertar: 'create',
+    bloquear:           'update',
+    desbloquear:        'update',
+    marcar_vencidos:    'update',
+    convertir:          'read',
+    recalcular_costos:  'update',
+    alertas:            'read',
+    sugerir:            'read',
+    historial_precios:  'read',
+    alerta_precio:      'read',
+    subir_factura:      'update',
+    subir_comprobante:  'update',
+    test_storage:       'update',
+    conteo:             'update',
+    importar:           'create',
+    kpis:               'read',
+    serie:              'read',
+    productos:          'read',
+    servicios:          'read',
+    pagos:              'read',
+    categorias:         'read',
+    cajeros:            'read',
+    heatmap:            'read',
+    inventario:         'read',
+    compras:            'read',
+    costos:             'read',
+    caja:               'read',
+    rentabilidad:       'read',
+    ultimas_ventas:     'read'
 };
 
 //------------------------------------//

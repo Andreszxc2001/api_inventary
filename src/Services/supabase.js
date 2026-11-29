@@ -9,15 +9,19 @@ export class Supabase
     //-----------------------------------//
     //Constructor
     //----------------------------------//
-    constructor(env, token = null) 
+    // usarServicio: true => usa SUPABASE_SERVICE_KEY (salta RLS). Solo para Storage,
+    // y siempre despues de validar permisos en el controlador.
+    constructor(env, token = null, usarServicio = false) 
     {
         const options = {};
+        const claveServicio = usarServicio ? (env.SUPABASE_SERVICE_KEY || "").trim() : "";
+        const clave = claveServicio || env.SUPABASE_KEY;
 
         //Normalizar URL base (evita "/rest/v1" duplicado)
         const urlBase = (env.SUPABASE_URL || "").trim().replace(/\/+$/, '').replace(/\/rest\/v1$/, '');
 
         //Adjuntar el JWT del usuario para que RLS use auth.uid()
-        if (token) 
+        if (token && !claveServicio) 
         {
             options.global = {
                 headers: {
@@ -28,7 +32,7 @@ export class Supabase
 
         this.db = createClient(
             urlBase,
-            env.SUPABASE_KEY,
+            clave,
             options
         );
     }
@@ -62,17 +66,26 @@ export class Supabase
     //-----------------------------------//
     // Función #3: Consultar
     //-----------------------------------//
-    async consultar(tabla, filtros = {}, orden = null, limite = null, columnas = "*") 
+    async consultar(tabla, filtros = {}, orden = null, limite = null, columnas = "*", rangos = null) 
     {
         //Estructura
         let query = this.db
             .from(tabla)
             .select(columnas);
 
-        // Filtros
+        // Filtros (null usa IS NULL para no romper fecha_eliminacion)
         for (const [columna, valor] of Object.entries(filtros)) 
         {
-            query = query.eq(columna, valor);
+            query = valor === null ? query.is(columna, null) : query.eq(columna, valor);
+        }
+
+        // Rangos opcionales: [{ columna: 'fecha_compra', operador: 'gte', valor: '...' }]
+        for (const rango of rangos || [])
+        {
+            if (rango && rango.columna && rango.valor !== undefined && rango.valor !== null)
+            {
+                query = query[rango.operador](rango.columna, rango.valor);
+            }
         }
 
         // Orden
@@ -114,14 +127,29 @@ export class Supabase
     //-----------------------------------//
     async buscarenVarias(tabla, columnas, termino, limite = 50, columnasSelect = "*")
     {
-        let query = this.db.from(tabla).select(columnasSelect);
+        const texto = String(termino ?? "").trim();
 
-        for (const columna of columnas)
+        if (!texto)
         {
-            query = query.or(`${columna}.ilike.%${termino}%`);
+            return { data: [], error: null };
         }
 
-        return await query
+        //Escapar caracteres reservados de PostgREST y comodines del like
+        const patron = texto
+            .replace(/\\/g, '\\\\')
+            .replace(/%/g, '\\%')
+            .replace(/,/g, '\\,')
+            .replace(/\(/g, '\\(')
+            .replace(/\)/g, '\\)');
+
+        const expresion = columnas
+            .map((columna) => `${columna}.ilike.%${patron}%`)
+            .join(',');
+
+        return await this.db
+            .from(tabla)
+            .select(columnasSelect)
+            .or(expresion)
             .order("fecha_creacion", { ascending: false })
             .limit(limite);
     }
@@ -216,5 +244,44 @@ export class Supabase
     async rpc(nombre, parametros = {})
     {
         return await this.db.rpc(nombre, parametros);
+    }
+
+    //-----------------------------------//
+    // Función #13: Subir archivo a Storage
+    //-----------------------------------//
+    async subirArchivo(bucket, ruta, archivo, opciones = {})
+    {
+        const { data, error } = await this.db.storage
+            .from(bucket)
+            .upload(ruta, archivo, {
+                upsert: true,
+                ...opciones
+            });
+
+        return { data, error };
+    }
+
+    //-----------------------------------//
+    // Función #14: Obtener URL pública
+    //-----------------------------------//
+    obtenerUrlPublica(bucket, ruta)
+    {
+        const { data } = this.db.storage
+            .from(bucket)
+            .getPublicUrl(ruta);
+
+        return data?.publicUrl || null;
+    }
+
+    //-----------------------------------//
+    // Función #15: Eliminar archivo de Storage
+    //-----------------------------------//
+    async eliminarArchivo(bucket, rutas)
+    {
+        const { data, error } = await this.db.storage
+            .from(bucket)
+            .remove(Array.isArray(rutas) ? rutas : [rutas]);
+
+        return { data, error };
     }
 }

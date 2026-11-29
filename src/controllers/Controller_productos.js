@@ -10,7 +10,7 @@ import { permisoRequerido } from "../config/config/permissions.js";
 import { ValidationError } from "../config/config/errors.js";
 import { crearControlador } from "./base.js";
 import { Producto } from "../models/Model_productos.js";
-import { obtenerActor, booleano } from "../functions/entrada.js";
+import { obtenerActor, booleano, limpiarCampos } from '../functions/entrada.js';
 
 const TIPOS_PRODUCTO = ["PREPARADO", "DIRECTO", "ELABORADO"];
 
@@ -34,7 +34,7 @@ const controladorBase = crearControlador({
     idCampo: "id_producto",
     nombreSingular: "producto",
     camposInsertar: CAMPOS,
-    camposActualizar: CAMPOS,
+    camposActualizar: [...CAMPOS, "id_producto"],
     obligatorios: ["nombre_producto", "precio_venta"],
     conClave: false,
     filtrosObtener: ["id_categoria", "tipo_producto", "disponible", "activo"]
@@ -71,6 +71,16 @@ export const Controller_productos =
             if (action === "producir")
             {
                 return await producir(entrada, env, metadata, actorId);
+            }
+
+            if (action === "recalcular_costos")
+            {
+                return await recalcularCostos(entrada, env, metadata, actorId);
+            }
+
+            if (action === "importar")
+            {
+                return await importarProductos(entrada, env, metadata, actorId);
             }
 
             if (["crear", "insertar", "editar", "actualizar"].includes(action))
@@ -225,6 +235,194 @@ async function producir(entrada, env, metadata, actorId)
     );
 
     return ok(200, "Produccion registrada correctamente", resultado);
+}
+
+
+//------------------------------------//
+// Recalcular costos de receta
+//------------------------------------//
+async function recalcularCostos(entrada, env, metadata, actorId)
+{
+    const requerido = permisoRequerido('productos', 'recalcular_costos');
+    exigirPermiso(metadata, requerido.modulo, requerido.opcion, requerido.permiso);
+
+    if (!actorId)
+    {
+        throw new ValidationError('No se pudo identificar al usuario autenticado');
+    }
+
+    const modelo = new Producto(env, metadata.access_token ?? null);
+    const resultado = await modelo.recalcularCostos(actorId, entrada.id_producto ?? null);
+
+    return ok(200, 'Costos recalculados correctamente', resultado);
+}
+
+
+//------------------------------------//
+// Importacion masiva (toda o nada)
+//------------------------------------//
+async function importarProductos(entrada, env, metadata, actorId)
+{
+    const requerido = permisoRequerido('productos', 'importar');
+    exigirPermiso(metadata, requerido.modulo, requerido.opcion, requerido.permiso);
+
+    if (!actorId)
+    {
+        throw new ValidationError('No se pudo identificar al usuario autenticado');
+    }
+
+    const filas = entrada.filas;
+
+    if (!Array.isArray(filas) || filas.length === 0)
+    {
+        throw new ValidationError('El campo filas debe ser una lista no vacia');
+    }
+
+    const errores = [];
+    const normalizadas = [];
+    const vistosSku = new Set();
+    const vistosCodigo = new Set();
+
+    for (let indice = 0; indice < filas.length; indice += 1)
+    {
+        const fila = filas[indice];
+        const numeroFila = indice + 1;
+
+        if (!fila || typeof fila !== 'object' || Array.isArray(fila))
+        {
+            errores.push(`Fila ${numeroFila}: la fila no es valida`);
+            continue;
+        }
+
+        const erroresAntes = errores.length;
+        const datos = { ...fila };
+        const nombre = String(datos.nombre_producto ?? '').trim();
+
+        if (!nombre)
+        {
+            errores.push(`Fila ${numeroFila}: nombre_producto es obligatorio`);
+        }
+        else
+        {
+            datos.nombre_producto = nombre;
+        }
+
+        const precio = Number(datos.precio_venta);
+
+        if (datos.precio_venta === undefined || datos.precio_venta === null || String(datos.precio_venta).trim() === '')
+        {
+            errores.push(`Fila ${numeroFila}: precio_venta es obligatorio`);
+        }
+        else if (!Number.isFinite(precio) || precio < 0)
+        {
+            errores.push(`Fila ${numeroFila}: precio_venta debe ser mayor o igual a cero`);
+        }
+        else
+        {
+            datos.precio_venta = precio;
+        }
+
+        const tipo = datos.tipo_producto !== undefined && String(datos.tipo_producto).trim() !== ''
+            ? String(datos.tipo_producto).trim().toUpperCase()
+            : 'PREPARADO';
+
+        if (!TIPOS_PRODUCTO.includes(tipo))
+        {
+            errores.push(`Fila ${numeroFila}: tipo_producto debe ser uno de ${TIPOS_PRODUCTO.join(', ')}`);
+        }
+        else
+        {
+            datos.tipo_producto = tipo;
+        }
+
+        for (const campo of ['stock_minimo', 'costo_preparacion'])
+        {
+            if (datos[campo] === undefined || datos[campo] === null || String(datos[campo]).trim() === '') continue;
+
+            const valor = Number(datos[campo]);
+
+            if (!Number.isFinite(valor) || valor < 0)
+            {
+                errores.push(`Fila ${numeroFila}: ${campo} debe ser mayor o igual a cero`);
+            }
+            else
+            {
+                datos[campo] = valor;
+            }
+        }
+
+        for (const campo of ['disponible', 'controla_stock_terminado', 'activo'])
+        {
+            if (datos[campo] !== undefined) datos[campo] = booleano(datos[campo]);
+        }
+
+        const sku = String(datos.sku ?? datos.suk ?? '').trim();
+        const codigo = String(datos.codigo_barras ?? datos.codigo ?? '').trim();
+
+        if (sku)
+        {
+            if (vistosSku.has(sku))
+            {
+                errores.push(`Fila ${numeroFila}: sku duplicado en el archivo (${sku})`);
+            }
+            else
+            {
+                vistosSku.add(sku);
+                datos.sku = sku;
+            }
+        }
+
+        if (codigo)
+        {
+            if (vistosCodigo.has(codigo))
+            {
+                errores.push(`Fila ${numeroFila}: codigo_barras duplicado en el archivo (${codigo})`);
+            }
+            else
+            {
+                vistosCodigo.add(codigo);
+                datos.codigo_barras = codigo;
+            }
+        }
+
+        if (errores.length === erroresAntes)
+        {
+            normalizadas.push(limpiarCampos(datos, CAMPOS));
+        }
+    }
+
+    lanzarErroresImportacion(errores);
+
+    const registros = normalizadas.map((fila) => ({ ...fila, creado_por: actorId }));
+    const modelo = new Producto(env, metadata.access_token ?? null);
+    const insertados = await modelo.db.insertarVarios('productos', registros);
+
+    if (insertados.error)
+    {
+        throw new ValidationError('No se pudieron importar los productos');
+    }
+
+    return ok(200, 'Importacion realizada', {
+        importados: insertados.data ? insertados.data.length : registros.length,
+        errores: []
+    });
+}
+
+
+//------------------------------------//
+// Resumir errores de importacion
+//------------------------------------//
+function lanzarErroresImportacion(errores)
+{
+    if (!errores.length) return;
+
+    const detalle = errores.slice(0, 5).join(' | ');
+    const resto = errores.length > 5 ? ` ... y ${errores.length - 5} mas` : '';
+    const error = new ValidationError(`Errores de importacion (${errores.length}): ${detalle}${resto}`);
+
+    error.extra = { errores };
+
+    throw error;
 }
 
 

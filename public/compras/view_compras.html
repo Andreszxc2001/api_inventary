@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <title>Gestión de Compras | Noventra</title>
+
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/img/favicon/favicon-32x32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="../assets/img/favicon/apple-icon-180x180.png">
+  <link rel="manifest" href="../assets/img/favicon/manifest.json">
+  <script src="https://kit.fontawesome.com/3140323153.js" crossorigin="anonymous"></script>
+
+  <link href="../assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+  <link href="../assets/vendor/bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
+  <link href="../assets/vendor/boxicons/css/boxicons.min.css" rel="stylesheet">
+  <link href="../assets/vendor/simple-datatables/style.css" rel="stylesheet">
+  <link href="../assets/css/app.css" rel="stylesheet">
+</head>
+
+<body data-pagina="compras" data-menu="principal" data-pagina-actual="compras-ver">
+  <main id="main" class="main">
+    <div class="pagetitle">
+      <h1 class="fs-3 fs-md-2 fs-lg-1 mb-2"><i class="fa-solid fa-file-invoice-dollar"></i> Gestión de Compras</h1>
+      <nav>
+        <ol class="breadcrumb">
+          <li class="breadcrumb-item"><a href="../dashboard.html"><i class="fa-solid fa-house"></i> </a></li>
+          <li class="breadcrumb-item active"><span><i class="fa-solid fa-file-invoice-dollar"></i> Compras</span></li>
+        </ol>
+      </nav>
+    </div>
+
+    <div id="alertas"></div>
+
+    <section class="section">
+      <div class="card rounded-4">
+        <div class="card-body">
+          <div class="row align-items-center mb-3">
+            <div class="col-12 col-md-6">
+              <h5 class="card-title mb-0">
+                <i class="fas fa-truck-loading"></i> Compras <small class="text-muted" id="contador"></small>
+              </h5>
+            </div>
+            <div class="col-12 col-md-6 mt-2 mt-md-0 d-flex flex-wrap gap-2 justify-content-md-end">
+              <button type="button" class="btn btn-outline-info" id="btn-alertas-precio">
+                <i class="fas fa-arrow-trend-up me-1"></i> Alertas de precio
+              </button>
+              <button type="button" class="btn btn-outline-warning" id="btn-sugerir">
+                <i class="fas fa-wand-magic-sparkles me-1"></i> Generar compra sugerida
+              </button>
+              <a href="articulos.html" class="btn btn-outline-secondary" id="btn-articulos">
+                <i class="fas fa-boxes-stacked me-1"></i> Artículos
+              </a>
+              <a href="crear_compra.html" class="btn btn-primary" id="btn-crear-compra">
+                <i class="fas fa-plus me-1"></i> Nueva compra
+              </a>
+            </div>
+          </div>
+
+          <div class="row align-items-center mb-3">
+            <div class="col-12">
+              <form id="form-buscar" class="d-flex">
+                <div class="input-group">
+                  <input type="search" class="form-control" id="input-buscar" placeholder="Buscar por factura, proveedor, estado u observaciones...">
+                  <button class="btn btn-primary" type="submit"><i class="fas fa-search"></i></button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <form id="form-filtros" class="row g-2 mb-3">
+            <div class="col-6 col-md-3 col-xl-2">
+              <label for="filtro-desde" class="form-label small text-muted mb-1">Desde</label>
+              <input type="date" class="form-control form-control-sm" id="filtro-desde">
+            </div>
+            <div class="col-6 col-md-3 col-xl-2">
+              <label for="filtro-hasta" class="form-label small text-muted mb-1">Hasta</label>
+              <input type="date" class="form-control form-control-sm" id="filtro-hasta">
+            </div>
+            <div class="col-6 col-md-3 col-xl-2">
+              <label for="filtro-estado" class="form-label small text-muted mb-1">Estado</label>
+              <select class="form-select form-select-sm" id="filtro-estado">
+                <option value="">Todos</option>
+                <option value="BORRADOR">Borrador</option>
+                <option value="PENDIENTE">Pendiente</option>
+                <option value="RECIBIDA_PARCIAL">Recibida parcial</option>
+                <option value="RECIBIDA">Recibida</option>
+                <option value="CANCELADA">Cancelada</option>
+              </select>
+            </div>
+            <div class="col-6 col-md-3 col-xl-3">
+              <label for="filtro-proveedor" class="form-label small text-muted mb-1">Proveedor</label>
+              <select class="form-select form-select-sm" id="filtro-proveedor">
+                <option value="">Todos</option>
+              </select>
+            </div>
+            <div class="col-12 col-xl-3 d-flex gap-2 align-items-end">
+              <button type="submit" class="btn btn-sm btn-outline-primary flex-fill">
+                <i class="fas fa-filter me-1"></i> Aplicar filtros
+              </button>
+              <button type="button" class="btn btn-sm btn-outline-secondary flex-fill" id="btn-limpiar-filtros">
+                <i class="fas fa-eraser me-1"></i> Limpiar
+              </button>
+            </div>
+          </form>
+
+          <div class="table-responsive">
+            <table class="table table-striped table-hover align-middle">
+              <thead>
+                <tr>
+                  <th scope="col"><i class="fas fa-hashtag"></i> <span class="d-none d-sm-inline">Compra</span></th>
+                  <th class="d-none d-md-table-cell" scope="col"><i class="fas fa-calendar"></i> Fecha</th>
+                  <th scope="col"><i class="fas fa-truck"></i> Proveedor</th>
+                  <th scope="col"><i class="fas fa-toggle-on"></i> Estado</th>
+                  <th class="d-none d-lg-table-cell" scope="col"><i class="fas fa-boxes-stacked"></i> Artículos</th>
+                  <th scope="col"><i class="fas fa-dollar-sign"></i> Total</th>
+                  <th class="text-center" scope="col"><i class="fas fa-tools"></i> Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-compras">
+                <tr><td colspan="7" class="table-state"><span class="spinner-border spinner-border-sm"></span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal fade" id="modal-detalle" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+      <div class="modal-content rounded-4">
+        <div class="modal-header bg-primary text-white">
+          <h5 class="modal-title"><i class="fas fa-receipt me-2"></i> Detalle de la compra <span id="detalle-id"></span></h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <div class="modal-body">
+          <div class="row g-2 mb-3">
+            <div class="col-6 col-sm-3">
+              <small class="text-muted d-block">Fecha</small>
+              <span class="fw-semibold" id="detalle-fecha">—</span>
+            </div>
+            <div class="col-6 col-sm-3">
+              <small class="text-muted d-block">Factura</small>
+              <span class="fw-semibold" id="detalle-factura">—</span>
+            </div>
+            <div class="col-12 col-sm-6">
+              <small class="text-muted d-block">Proveedor</small>
+              <span class="fw-semibold" id="detalle-proveedor">—</span>
+            </div>
+            <div class="col-12">
+              <small class="text-muted d-block">Estado</small>
+              <span id="detalle-estado">—</span>
+            </div>
+            <div class="col-12 d-none" id="detalle-factura-pdf-container">
+              <small class="text-muted d-block">Factura PDF</small>
+              <a href="#" target="_blank" class="btn btn-sm btn-outline-primary" id="detalle-factura-pdf">
+                <i class="fas fa-file-pdf me-1"></i> Ver factura
+              </a>
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="table table-sm table-striped align-middle mb-3">
+              <thead>
+                <tr>
+                  <th>Artículo</th>
+                  <th class="text-center">Cant.</th>
+                  <th class="text-center">Recibido</th>
+                  <th class="text-end">Precio</th>
+                  <th class="text-end">Dto.</th>
+                  <th class="text-end">IVA</th>
+                  <th class="text-end">Total</th>
+                  <th class="text-center">Hist.</th>
+                </tr>
+              </thead>
+              <tbody id="detalle-items"></tbody>
+            </table>
+          </div>
+
+          <div class="row g-2">
+            <div class="col-6 col-sm-3"><small class="text-muted d-block">Subtotal</small><span class="fw-semibold" id="detalle-subtotal">—</span></div>
+            <div class="col-6 col-sm-3"><small class="text-muted d-block">Descuento</small><span class="fw-semibold" id="detalle-descuento">—</span></div>
+            <div class="col-6 col-sm-3"><small class="text-muted d-block">IVA</small><span class="fw-semibold" id="detalle-iva">—</span></div>
+            <div class="col-6 col-sm-3"><small class="text-muted d-block">Total</small><span class="fw-bold text-primary" id="detalle-total">—</span></div>
+            <div class="col-12"><small class="text-muted d-block">Observaciones</small><span class="fw-semibold" id="detalle-observaciones">—</span></div>
+          </div>
+        </div>
+        <div class="modal-footer flex-wrap">
+          <button type="button" class="btn btn-secondary flex-fill" data-bs-dismiss="modal">
+            <i class="fas fa-times me-2"></i> Cerrar
+          </button>
+          <button type="button" class="btn btn-outline-primary flex-fill d-none" id="detalle-editar">
+            <i class="fas fa-edit me-2"></i> Editar
+          </button>
+          <button type="button" class="btn btn-outline-success flex-fill d-none" id="detalle-editar-items">
+            <i class="fas fa-list-check me-2"></i> Editar artículos
+          </button>
+          <button type="button" class="btn btn-outline-warning flex-fill d-none" id="detalle-borrador">
+            <i class="fas fa-rotate-left me-2"></i> Volver a borrador
+          </button>
+          <button type="button" class="btn btn-outline-info flex-fill d-none" id="detalle-pendiente">
+            <i class="fas fa-clock me-2"></i> Enviar a pendiente
+          </button>
+          <button type="button" class="btn btn-success flex-fill d-none" id="detalle-recibir">
+            <i class="fas fa-truck-arrow-right me-2"></i> Recibir
+          </button>
+          <button type="button" class="btn btn-danger flex-fill d-none" id="detalle-cancelar">
+            <i class="fas fa-ban me-2"></i> Cancelar
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal fade" id="modal-recepcion" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+      <div class="modal-content rounded-4">
+        <div class="modal-header bg-success text-white">
+          <h5 class="modal-title"><i class="fas fa-truck-arrow-right me-2"></i> Recibir compra <span id="recepcion-id"></span></h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <form id="form-recepcion">
+          <div class="modal-body">
+            <input type="hidden" id="recepcion-compra" name="id_compra">
+            <p class="text-muted small">
+              Se recibe solo lo pendiente. Los artículos con control de vencimiento exigen lote y fecha futura.
+            </p>
+            <div id="recepcion-items"></div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary flex-fill" data-bs-dismiss="modal">Cancelar</button>
+            <button type="submit" class="btn btn-success flex-fill" id="btn-confirmar-recepcion">
+              <i class="fas fa-check me-2"></i> Confirmar recepción
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal fade" id="modal-cancelar" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+      <div class="modal-content rounded-4">
+        <div class="modal-header bg-danger text-white">
+          <h5 class="modal-title"><i class="fas fa-ban me-2"></i> Cancelar compra</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <form id="form-cancelar">
+          <div class="modal-body">
+            <input type="hidden" id="cancelar-compra" name="id_compra">
+            <p class="mb-2 text-center">¿Cancelar la compra <strong id="cancelar-id"></strong>?</p>
+            <label for="cancelar-motivo" class="form-label small text-muted">Motivo</label>
+            <textarea class="form-control" id="cancelar-motivo" name="motivo" rows="2" required
+                      placeholder="Ej. Pedido equivocado, proveedor no entregó..."></textarea>
+            <p class="text-muted small mb-0 mt-2">Se revierte solo lo recibido y falla si ese stock ya se consumió.</p>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary flex-fill" data-bs-dismiss="modal">Volver</button>
+            <button type="submit" class="btn btn-danger flex-fill">
+              <i class="fas fa-ban me-2"></i> Cancelar compra
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal fade" id="modal-sugerir" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+      <div class="modal-content rounded-4">
+        <div class="modal-header bg-warning">
+          <h5 class="modal-title"><i class="fas fa-wand-magic-sparkles me-2"></i> Compras sugeridas por stock bajo</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <div class="modal-body">
+          <label for="sugerencia-factor" class="form-label small text-muted mb-1">
+            Factor de sugerencia (stock mínimo × factor − stock actual)
+          </label>
+          <input type="number" class="form-control form-control-sm mb-3" id="sugerencia-factor" min="1" max="10" step="1" value="2">
+          <div id="sugerencia-resumen" class="alert alert-light small">Calculando sugerencias...</div>
+          <div id="sugerencia-grupos"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary flex-fill" data-bs-dismiss="modal">Cerrar</button>
+          <button type="button" class="btn btn-outline-warning flex-fill" id="btn-actualizar-sugerencias">
+            <i class="fas fa-rotate me-2"></i> Recalcular
+          </button>
+          <button type="button" class="btn btn-outline-primary flex-fill" id="btn-sugerir-crear">
+            <i class="fas fa-file-plus me-2"></i> Preparar borrador manual
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal fade" id="modal-alertas" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+      <div class="modal-content rounded-4">
+        <div class="modal-header bg-info text-white">
+          <h5 class="modal-title"><i class="fas fa-arrow-trend-up me-2"></i> Alertas de precio</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <div class="modal-body">
+          <label for="umbral-alerta" class="form-label small text-muted">Umbral de alerta (%)</label>
+          <input type="number" class="form-control form-control-sm mb-3" id="umbral-alerta" min="0" step="1" value="10">
+          <div id="alertas-precio-lista"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary flex-fill" data-bs-dismiss="modal">Cerrar</button>
+          <button type="button" class="btn btn-info flex-fill" id="btn-actualizar-alertas">
+            <i class="fas fa-rotate me-2"></i> Actualizar
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal fade" id="modal-historial" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+      <div class="modal-content rounded-4">
+        <div class="modal-header bg-primary text-white">
+          <h5 class="modal-title"><i class="fas fa-chart-line me-2"></i> Historial de precios</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <div class="modal-body">
+          <p class="text-muted small" id="historial-articulo">—</p>
+          <div class="table-responsive">
+            <table class="table table-sm table-striped align-middle mb-0">
+              <thead>
+                <tr>
+                  <th>Fecha</th>
+                  <th>Factura</th>
+                  <th class="text-end">Precio</th>
+                  <th class="text-end">Variación</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-historial">
+                <tr><td colspan="4" class="table-state"><span class="spinner-border spinner-border-sm"></span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary flex-fill" data-bs-dismiss="modal">Cerrar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal fade" id="modal-editar" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+      <div class="modal-content rounded-4">
+        <div class="modal-header bg-secondary text-white">
+          <h5 class="modal-title"><i class="fas fa-edit me-2"></i> Editar compra <span id="editar-titulo"></span></h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <form id="form-editar">
+          <div class="modal-body">
+            <input type="hidden" id="editar-compra" name="id_compra">
+            <div class="row g-3">
+              <div class="col-12 col-md-6">
+                <label for="editar-proveedor" class="form-label small text-muted mb-1">Proveedor</label>
+                <select class="form-select form-select-sm" id="editar-proveedor" required>
+                  <option value="">Selecciona proveedor</option>
+                </select>
+              </div>
+              <div class="col-12 col-md-6">
+                <label for="editar-numero-factura" class="form-label small text-muted mb-1">Número de factura</label>
+                <input type="text" class="form-control form-control-sm" id="editar-numero-factura" maxlength="100">
+              </div>
+              <div class="col-12 col-md-6">
+                <label for="editar-fecha" class="form-label small text-muted mb-1">Fecha</label>
+                <input type="date" class="form-control form-control-sm" id="editar-fecha" required>
+              </div>
+              <div class="col-12 col-md-6">
+                <label for="editar-descuento" class="form-label small text-muted mb-1">Descuento</label>
+                <input type="number" class="form-control form-control-sm" id="editar-descuento" min="0" step="0.01" value="0">
+              </div>
+              <div class="col-12">
+                <label for="editar-pdf" class="form-label small text-muted mb-1">Factura PDF <span id="editar-pdf-actual"></span></label>
+                <input type="file" class="form-control form-control-sm" id="editar-pdf" accept=".pdf">
+              </div>
+              <div class="col-12">
+                <label for="editar-observaciones" class="form-label small text-muted mb-1">Observaciones</label>
+                <textarea class="form-control form-control-sm" id="editar-observaciones" rows="3"></textarea>
+              </div>
+            </div>
+            <p class="text-muted small mb-0 mt-3">Aquí se editan los datos generales y el PDF. <a href="#" id="editar-ir-detalles" class="d-none">Editar artículos y precios (solo borrador)</a></p>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary flex-fill" data-bs-dismiss="modal">Cancelar</button>
+            <button type="submit" class="btn btn-primary flex-fill" id="btn-guardar-edicion">
+              <i class="fas fa-save me-2"></i> Guardar cambios
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal fade" id="modal-items" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-xl modal-dialog-scrollable">
+      <div class="modal-content rounded-4">
+        <div class="modal-header bg-success text-white">
+          <h5 class="modal-title"><i class="fas fa-list-check me-2"></i> Editar artículos de la compra <span id="items-id"></span></h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <div class="modal-body">
+          <div id="items-alerta"></div>
+          <div class="row g-2 mb-3">
+            <div class="col-12 col-md-9">
+              <input type="text" class="form-control" id="items-buscar" list="items-lista-articulos"
+                     placeholder="Agregar artículo: nombre, SKU o código de barras" autocomplete="off">
+              <datalist id="items-lista-articulos"></datalist>
+            </div>
+            <div class="col-12 col-md-3">
+              <button type="button" class="btn btn-primary w-100" id="items-agregar"><i class="fas fa-plus me-1"></i> Agregar</button>
+            </div>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-sm table-striped align-middle">
+              <thead>
+                <tr>
+                  <th>Artículo</th>
+                  <th style="width:110px">Cantidad</th>
+                  <th style="width:140px">Precio unit.</th>
+                  <th style="width:130px">Descuento</th>
+                  <th style="width:95px">IVA</th>
+                  <th class="text-end" style="width:120px">Total</th>
+                  <th style="width:50px"></th>
+                </tr>
+              </thead>
+              <tbody id="items-tbody"></tbody>
+            </table>
+          </div>
+          <div class="row g-3 justify-content-between mt-1">
+            <div class="col-12 col-md-4">
+              <label class="form-label small text-muted mb-1" for="items-desc-global">Descuento global</label>
+              <input type="number" class="form-control form-control-sm" id="items-desc-global" min="0" step="0.01" value="0">
+            </div>
+            <div class="col-12 col-md-5 col-lg-4">
+              <div class="d-flex justify-content-between small py-1"><span class="text-muted">Subtotal</span><span id="items-subtotal">$ 0</span></div>
+              <div class="d-flex justify-content-between small py-1"><span class="text-muted">Descuentos</span><span id="items-descuentos">$ 0</span></div>
+              <div class="d-flex justify-content-between small py-1"><span class="text-muted">IVA</span><span id="items-iva">$ 0</span></div>
+              <div class="d-flex justify-content-between border-top pt-2 fw-bold"><span>Total</span><span id="items-total" class="text-primary">$ 0</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary flex-fill" data-bs-dismiss="modal">Cancelar</button>
+          <button type="button" class="btn btn-success flex-fill" id="items-guardar"><i class="fas fa-save me-2"></i> Guardar cambios</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="../assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="../assets/js/config.js"></script>
+  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/layout.js"></script>
+  <script src="../assets/js/app.js"></script>
+  <script src="../assets/js/pages/compras.js"></script>
+  <script src="../assets/js/pages/compras_detalles.js"></script>
+  <script>Layout.init();</script>
+</body>
+</html>

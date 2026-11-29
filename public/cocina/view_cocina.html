@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <title>Cocina | Noventra</title>
+
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/img/favicon/favicon-32x32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="../assets/img/favicon/apple-icon-180x180.png">
+  <script src="https://kit.fontawesome.com/3140323153.js" crossorigin="anonymous"></script>
+
+  <link href="../assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+  <link href="../assets/vendor/bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
+  <link href="../assets/vendor/boxicons/css/boxicons.min.css" rel="stylesheet">
+  <link href="../assets/css/app.css" rel="stylesheet">
+
+  <style>
+    .col-cocina { min-height: 420px; background: #f8f9fa; }
+    .pedido-card { cursor: default; }
+    .pedido-card.pedido-retrasado { border-color: #dc3545 !important; }
+    .pedido-items { font-size: .82rem; }
+    .pedido-items li { border-bottom: 1px dashed #e9ecef; }
+    .pedido-items li:last-child { border-bottom: 0; }
+    .columna-titulo { position: sticky; top: 0; z-index: 1; background: #f8f9fa; }
+  </style>
+</head>
+
+<body data-pagina="cocina" data-menu="principal" data-pagina-actual="cocina">
+  <main id="main" class="main">
+
+    <div class="pagetitle">
+      <h1 class="fs-3 fs-md-2 fs-lg-1 mb-2">
+        <i class="fa-solid fa-fire-burner"></i> Cocina
+      </h1>
+      <nav>
+        <ol class="breadcrumb">
+          <li class="breadcrumb-item"><a href="../dashboard.html"><i class="fa-solid fa-house"></i></a></li>
+          <li class="breadcrumb-item active"><span><i class="fa-solid fa-fire-burner"></i> Cocina</span></li>
+        </ol>
+      </nav>
+    </div>
+
+    <div id="alertas"></div>
+
+    <section class="section">
+      <div class="card rounded-4 mb-3">
+        <div class="card-body d-flex flex-wrap gap-2 align-items-center justify-content-between">
+          <div class="small text-muted">
+            <i class="fas fa-clock me-1"></i> Actualizado: <span id="cocina-actualizado">—</span>
+            <span class="ms-3">Pedidos activos: <strong id="cocina-total">0</strong></span>
+          </div>
+          <div class="d-flex flex-wrap gap-2">
+            <div class="form-check form-switch me-2">
+              <input class="form-check-input" type="checkbox" id="cocina-auto" checked>
+              <label class="form-check-label small" for="cocina-auto">Auto-actualizar (7 s)</label>
+            </div>
+            <button type="button" class="btn btn-sm btn-outline-primary" id="btn-recargar">
+              <i class="fas fa-rotate me-1"></i> Actualizar
+            </button>
+            <a class="btn btn-sm btn-outline-dark js-mesas" href="../mesas/view_mesas.html">
+              <i class="fa-solid fa-chair me-1"></i> Mesas
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <div class="row g-3">
+        <div class="col-lg-4">
+          <div class="card rounded-4 h-100">
+            <div class="card-header columna-titulo bg-primary text-white">
+              <i class="fas fa-receipt me-1"></i> Por preparar <span class="badge bg-light text-dark ms-1" id="cant-confirmado">0</span>
+            </div>
+            <div class="card-body p-2" id="col-confirmado"></div>
+          </div>
+        </div>
+        <div class="col-lg-4">
+          <div class="card rounded-4 h-100">
+            <div class="card-header columna-titulo bg-warning text-dark">
+              <i class="fas fa-fire me-1"></i> En preparación <span class="badge bg-light text-dark ms-1" id="cant-preparando">0</span>
+            </div>
+            <div class="card-body p-2" id="col-preparando"></div>
+          </div>
+        </div>
+        <div class="col-lg-4">
+          <div class="card rounded-4 h-100">
+            <div class="card-header columna-titulo bg-success text-white">
+              <i class="fas fa-check me-1"></i> Listos <span class="badge bg-light text-dark ms-1" id="cant-listo">0</span>
+            </div>
+            <div class="card-body p-2" id="col-listo"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="../assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="../assets/js/config.js"></script>
+  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/layout.js"></script>
+  <script src="../assets/js/app.js"></script>
+  <script src="../assets/js/pages/cocina.js"></script>
+  <script>Layout.init();</script>
+</body>
+</html>

@@ -68,6 +68,12 @@ export const Controller_caja =
                 case "resumen":
                     return await resumen(entrada, modelo);
 
+                case "arqueo":
+                    return await arqueo(entrada, modelo);
+
+                case "reporte":
+                    return await reporte(entrada, modelo);
+
                 case "obtener":
                 case "listar":
                 default:
@@ -80,6 +86,15 @@ export const Controller_caja =
         }
     }
 };
+
+
+function normalizarActiva(valor)
+{
+    if (typeof valor === "boolean") return valor;
+    if (valor === undefined || valor === null || valor === "") return true;
+
+    return valor === 1 || valor === "1" || String(valor).toLowerCase() === "true";
+}
 
 
 async function crearCaja(entrada, modelo, actorId)
@@ -96,6 +111,8 @@ async function crearCaja(entrada, modelo, actorId)
         throw new ValidationError("El campo nombre es obligatorio");
     }
 
+    datos.descripcion = datos.descripcion || null;
+    datos.activa = normalizarActiva(datos.activa);
     datos.creado_por = actorId;
 
     const id = await modelo.insertar(datos);
@@ -127,6 +144,9 @@ async function editarCaja(entrada, modelo, actorId)
     {
         throw new ValidationError("No hay campos para actualizar");
     }
+
+    if (datos.descripcion !== undefined) datos.descripcion = datos.descripcion || null;
+    if (datos.activa !== undefined) datos.activa = normalizarActiva(datos.activa);
 
     const id = await modelo.actualizar(datos);
 
@@ -264,7 +284,7 @@ async function listarTurnos(entrada, modelo)
 {
     const filtros = {};
 
-    for (const campo of ["id_caja", "estado", "id_usuario"])
+    for (const campo of ["id_caja", "estado", "id_usuario", "fecha_desde", "fecha_hasta"])
     {
         if (entrada[campo] !== undefined && entrada[campo] !== "")
         {
@@ -325,7 +345,13 @@ async function resumen(entrada, modelo)
             throw new ValidationError("El turno indicado no existe");
         }
 
-        return ok(200, "Consulta realizada", turno);
+        const calculos = await modelo.arqueo(entrada.id_turno);
+
+        return ok(200, "Consulta realizada", {
+            ...turno,
+            ...(calculos || {}),
+            movimientos: turno.movimientos
+        });
     }
 
     const filtros = { estado: "ABIERTO" };
@@ -338,4 +364,40 @@ async function resumen(entrada, modelo)
     const turnos = await modelo.obtenerTurnos(filtros);
 
     return ok(200, "Consulta realizada", turnos);
+}
+
+
+async function arqueo(entrada, modelo)
+{
+    if (!entrada.id_turno)
+    {
+        throw new ValidationError("El campo id_turno es obligatorio");
+    }
+
+    const datos = await modelo.arqueo(entrada.id_turno);
+
+    if (!datos)
+    {
+        throw new ValidationError("El turno indicado no existe");
+    }
+
+    return ok(200, "Arqueo realizado", datos);
+}
+
+
+async function reporte(entrada, modelo)
+{
+    const filtros = {};
+
+    for (const campo of ["fecha_desde", "fecha_hasta", "id_caja", "id_usuario"])
+    {
+        if (entrada[campo] !== undefined && entrada[campo] !== "")
+        {
+            filtros[campo] = entrada[campo];
+        }
+    }
+
+    const datos = await modelo.reporte(filtros);
+
+    return ok(200, "Reporte generado", datos);
 }

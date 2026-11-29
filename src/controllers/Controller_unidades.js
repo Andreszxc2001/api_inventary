@@ -1,10 +1,13 @@
 //----------------------------//
 // CONTROLADOR UNIDADES DE MEDIDA
 //----------------------------//
-import { leerBody, leerQuery, errorHandler } from "../functions/http.js";
-import { ValidationError } from "../config/config/errors.js";
-import { crearControlador } from "./base.js";
-import { Unidad } from "../models/Model_unidades.js";
+import { leerBody, leerQuery, ok, errorHandler } from '../functions/http.js';
+import { exigirPermiso } from '../functions/rbac.js';
+import { permisoRequerido } from '../config/config/permissions.js';
+import { ValidationError } from '../config/config/errors.js';
+import { crearControlador } from './base.js';
+import { Unidad } from '../models/Model_unidades.js';
+import { Unidades } from '../Services/unidades.js';
 
 const TIPOS = ["PESO", "VOLUMEN", "UNIDAD", "LONGITUD"];
 
@@ -32,6 +35,21 @@ export const Controller_unidades =
             const query = leerQuery(request);
             const entrada = { ...body, ...query };
             const action = entrada.action || "obtener";
+
+            if (action === 'convertir')
+            {
+                const requerido = permisoRequerido('unidades', 'convertir');
+                exigirPermiso(metadata, requerido.modulo, requerido.opcion, requerido.permiso);
+
+                const servicio = new Unidades(env, metadata.access_token ?? null);
+                const resultado = await servicio.convertir(
+                    entrada.cantidad,
+                    entrada.id_origen ?? entrada.id_unidad_origen,
+                    entrada.id_destino ?? entrada.id_unidad_destino
+                );
+
+                return ok(200, 'Conversión realizada', { ...resultado });
+            }
 
             if (["crear", "insertar", "editar", "actualizar"].includes(action))
             {

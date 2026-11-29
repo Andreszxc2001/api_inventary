@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <title>Detalle de Venta | Noventra</title>
+
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/img/favicon/favicon-32x32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="../assets/img/favicon/apple-icon-180x180.png">
+  <script src="https://kit.fontawesome.com/3140323153.js" crossorigin="anonymous"></script>
+
+  <link href="../assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+  <link href="../assets/vendor/bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
+  <link href="../assets/vendor/boxicons/css/boxicons.min.css" rel="stylesheet">
+  <link href="../assets/css/app.css" rel="stylesheet">
+</head>
+
+<body class="ventas-page" data-pagina="ventas" data-menu="principal" data-pagina-actual="ventas">
+  <main id="main" class="main">
+    <div class="pagetitle">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+        <div>
+          <span class="ventas-eyebrow">Noventra · Ventas</span>
+          <h1 class="fs-3 fs-md-2 fs-lg-1 mb-0 ventas-titulo">
+            <span class="ventas-titulo-icono"><i class="fa-solid fa-file-invoice"></i></span>
+            Detalle de venta
+          </h1>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+          <a href="list_venta.html" class="btn btn-light border btn-lg">
+            <i class="fa-solid fa-arrow-left me-2"></i> Volver
+          </a>
+          <a href="crear_venta.html" class="btn btn-light border btn-lg" data-permiso="create">
+            <i class="fa-solid fa-plus me-2"></i> Nueva venta
+          </a>
+          <button type="button" class="btn btn-outline-primary btn-lg" id="btn-descargar-pdf">
+            <i class="fa-solid fa-download me-2"></i> Descargar
+          </button>
+          <button type="button" class="btn btn-primary btn-lg px-4" id="btn-ver-pdf">
+            <i class="fa-solid fa-file-pdf me-2"></i> Ver voucher
+          </button>
+        </div>
+      </div>
+      <nav>
+        <ol class="breadcrumb">
+          <li class="breadcrumb-item"><a href="../dashboard.html"><i class="fa-solid fa-house"></i></a></li>
+          <li class="breadcrumb-item"><a href="list_venta.html">Ventas</a></li>
+          <li class="breadcrumb-item active">Detalle</li>
+        </ol>
+      </nav>
+    </div>
+
+    <div id="alertas"></div>
+
+    <section class="section">
+      <div class="row g-3">
+        <div class="col-lg-8">
+          <div class="card ventas-card h-100">
+            <div class="card-header">
+              <div class="ventas-card-header">
+                <span class="ventas-card-icono"><i class="fa-solid fa-receipt"></i></span>
+                <div><h5 id="detalle-numero">Venta #—</h5><small id="detalle-fecha">—</small></div>
+                <span class="badge bg-secondary ms-auto ventas-badge" id="detalle-estado">—</span>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="d-flex flex-wrap gap-2 mb-3">
+                <button type="button" class="btn btn-sm btn-success d-none" id="btn-marcar-pagada" data-permiso="update">
+                  <i class="fa-solid fa-circle-check me-2"></i> Marcar como pagada
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-warning d-none" id="btn-reabrir-venta" data-permiso="update">
+                  <i class="fa-solid fa-rotate-left me-2"></i> Reabrir venta
+                </button>
+                <span class="text-muted small align-self-center" id="detalle-estado-ayuda"></span>
+              </div>
+
+              <div class="row g-3 mb-4">
+                <div class="col-md-6">
+                  <span class="d-block text-muted small">Cliente</span>
+                  <span class="fw-semibold" id="detalle-cliente">—</span>
+                </div>
+                <div class="col-md-6">
+                  <span class="d-block text-muted small">Documento</span>
+                  <span class="fw-semibold" id="detalle-documento">—</span>
+                </div>
+                <div class="col-md-6">
+                  <span class="d-block text-muted small">Caja</span>
+                  <span class="fw-semibold" id="detalle-caja">—</span>
+                </div>
+                <div class="col-md-6">
+                  <span class="d-block text-muted small">Forma de pago</span>
+                  <span class="fw-semibold" id="detalle-pago">—</span>
+                </div>
+                <div class="col-md-6">
+                  <span class="d-block text-muted small">Tipo de servicio</span>
+                  <span class="fw-semibold" id="detalle-servicio">—</span>
+                </div>
+                <div class="col-md-6">
+                  <span class="d-block text-muted small">Vendedor</span>
+                  <span class="fw-semibold" id="detalle-vendedor">—</span>
+                </div>
+              </div>
+
+              <h6 class="fw-bold mb-2">Productos</h6>
+              <div class="table-responsive">
+                <table class="table ventas-table table-sm align-middle mb-0">
+                  <thead class="table-light">
+                    <tr>
+                      <th>Producto</th>
+                      <th class="text-center">Cantidad</th>
+                      <th class="text-end">Precio</th>
+                      <th class="text-end">Descuento</th>
+                      <th class="text-end">Total</th>
+                    </tr>
+                  </thead>
+                  <tbody id="detalle-items">
+                    <tr><td colspan="5" class="text-center text-muted py-3">Cargando...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <div class="row justify-content-end mt-3">
+                  <div class="col-md-5 ventas-resumen">
+                  <div class="d-flex justify-content-between py-1"><span class="text-muted">Subtotal</span><span class="fw-semibold" id="detalle-subtotal">—</span></div>
+                  <div class="d-flex justify-content-between py-1"><span class="text-muted">Descuento</span><span class="fw-semibold" id="detalle-descuento">—</span></div>
+                  <div class="d-flex justify-content-between py-1"><span class="text-muted">Impuesto</span><span class="fw-semibold" id="detalle-impuesto">—</span></div>
+                  <div class="d-flex justify-content-between border-top pt-2 mt-1"><span class="fw-bold">Total</span><span class="fw-bold fs-5 text-primary" id="detalle-total">—</span></div>
+                </div>
+              </div>
+
+              <div id="detalle-observaciones-wrap" class="mt-3 d-none">
+                <span class="d-block text-muted small">Observaciones</span>
+                <span id="detalle-observaciones">—</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-lg-4">
+          <div class="card ventas-card mb-3">
+            <div class="card-header">
+              <div class="ventas-card-header">
+                <span class="ventas-card-icono"><i class="fa-solid fa-credit-card"></i></span>
+                <div><h5>Pagos</h5><small>Detalle de abonos registrados</small></div>
+              </div>
+            </div>
+            <div class="card-body">
+              <div id="detalle-pagos" class="small text-muted">Cargando...</div>
+            </div>
+          </div>
+
+          <div class="card ventas-card">
+            <div class="card-header">
+              <div class="ventas-card-header">
+                <span class="ventas-card-icono"><i class="fa-solid fa-paperclip"></i></span>
+                <div><h5>Comprobante de pago</h5><small>Archivo adjunto a la venta</small></div>
+              </div>
+            </div>
+            <div class="card-body">
+              <div id="detalle-comprobante-actual" class="mb-3">Sin comprobante cargado.</div>
+              <form id="form-comprobante">
+                <input type="hidden" name="id_venta">
+                <input type="file" class="form-control" name="archivo_comprobante" accept=".pdf,.png,.jpg,.jpeg,.webp,application/pdf,image/png,image/jpeg,image/webp" required>
+                <div class="form-text mb-2">PDF o imagen PNG, JPG o WEBP. Máximo 10 MB.</div>
+                <button type="submit" class="btn btn-outline-primary w-100" data-permiso="update">
+                  <i class="fa-solid fa-upload me-2"></i> Cargar / reemplazar
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="modal fade factura-modal" id="modal-factura" tabindex="-1" aria-labelledby="modal-factura-titulo" aria-hidden="true">
+      <div class="modal-dialog modal-xl modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="modal-factura-titulo">
+              <i class="fa-solid fa-file-pdf me-2"></i> Voucher <span id="modal-factura-numero"></span>
+            </h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+          </div>
+          <div class="modal-body p-0">
+            <iframe id="visor-factura-pdf" class="invoice-frame" title="Vista previa del voucher PDF"></iframe>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-light border" id="btn-abrir-pdf">
+              <i class="fa-solid fa-arrow-up-right-from-square me-2"></i> Abrir en pestaña
+            </button>
+            <button type="button" class="btn btn-primary" id="btn-descargar-pdf-modal">
+              <i class="fa-solid fa-download me-2"></i> Descargar PDF
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal fade factura-modal comprobante-modal" id="modal-comprobante" tabindex="-1" aria-labelledby="modal-comprobante-titulo" aria-hidden="true">
+      <div class="modal-dialog modal-xl modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="modal-comprobante-titulo">
+              <i id="modal-comprobante-icono" class="fa-solid fa-image me-2"></i> Comprobante <span id="modal-comprobante-numero"></span>
+            </h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+          </div>
+          <div class="modal-body p-0">
+            <img id="visor-comprobante-imagen" class="comprobante-imagen" alt="Comprobante de pago">
+            <iframe id="visor-comprobante-pdf" class="invoice-frame d-none" title="Vista previa del comprobante PDF"></iframe>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-light border" id="btn-abrir-comprobante">
+              <i class="fa-solid fa-arrow-up-right-from-square me-2"></i> Abrir en pestaña
+            </button>
+            <button type="button" class="btn btn-primary" data-bs-dismiss="modal">Cerrar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="../assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="../assets/js/config.js"></script>
+  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/layout.js"></script>
+  <script src="../assets/js/app.js"></script>
+  <script src="../assets/vendor/jspdf/jspdf.umd.min.js"></script>
+  <script src="../assets/js/pages/ventas_detalle.js"></script>
+  <script>Layout.init();</script>
+</body>
+</html>

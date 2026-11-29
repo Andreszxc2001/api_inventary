@@ -29,10 +29,16 @@ export async function cargarCredenciales(db, id_rol)
         //Paso 2: Catalogo de claves (modulos, opciones, permisos)
         const catalogo = {};
 
+        const clavesPrimarias = {
+            modulos: 'id_modulo',
+            opciones: 'id_opcion',
+            permisos: 'id_permiso'
+        };
+
         for (const tabla of ['modulos', 'opciones', 'permisos'])
         {
             const { data: filas } = await db.consultar(tabla, {}, null, null, '*');
-            catalogo[tabla] = new Map((filas || []).map(f => [f[`id_${tabla.slice(0, -1)}`], f.clave]));
+            catalogo[tabla] = new Map((filas || []).map(f => [f[clavesPrimarias[tabla]], f.clave]));
         }
 
         const claveModulo = catalogo.modulos;

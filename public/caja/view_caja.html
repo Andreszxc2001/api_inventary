@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <title>Caja | Noventra</title>
+
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/img/favicon/favicon-32x32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="../assets/img/favicon/apple-icon-180x180.png">
+  <script src="https://kit.fontawesome.com/3140323153.js" crossorigin="anonymous"></script>
+
+  <link href="../assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+  <link href="../assets/vendor/bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
+  <link href="../assets/vendor/boxicons/css/boxicons.min.css" rel="stylesheet">
+  <link href="../assets/css/app.css" rel="stylesheet">
+
+  <style>
+    .denominacion-input { max-width: 110px; }
+    .cierre-z { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    @media print {
+      body * { visibility: hidden; }
+      #modal-detalle, #modal-detalle * { visibility: visible; }
+      #modal-detalle {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        background: #fff !important;
+        overflow: visible !important;
+      }
+      #modal-detalle .modal-dialog { max-width: 100%; margin: 0; height: auto !important; }
+      #modal-detalle .modal-content { border: 0; box-shadow: none; max-height: none !important; }
+      #modal-detalle .modal-header,
+      #modal-detalle .modal-footer { display: none !important; }
+      #modal-detalle .modal-body { padding: 0; background: #fff !important; overflow: visible !important; max-height: none !important; }
+      .modal-backdrop { display: none !important; }
+    }
+  </style>
+</head>
+
+<body data-pagina="caja" data-menu="principal" data-pagina-actual="caja">
+  <main id="main" class="main">
+
+    <div class="pagetitle">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+        <h1 class="fs-3 fs-md-2 fs-lg-1 mb-0">
+          <i class="fa-solid fa-coins"></i> Caja
+        </h1>
+        <div class="d-flex flex-wrap gap-2">
+          <button type="button" class="btn btn-primary" id="btn-nueva-caja">
+            <i class="fa-solid fa-plus me-1"></i> Nueva caja
+          </button>
+          <button type="button" class="btn btn-outline-primary" id="btn-recargar">
+            <i class="fas fa-rotate me-1"></i> Actualizar
+          </button>
+        </div>
+      </div>
+      <nav>
+        <ol class="breadcrumb">
+          <li class="breadcrumb-item"><a href="../dashboard.html"><i class="fa-solid fa-house"></i></a></li>
+          <li class="breadcrumb-item active"><span><i class="fa-solid fa-coins"></i> Caja</span></li>
+        </ol>
+      </nav>
+    </div>
+
+    <div id="alertas"></div>
+
+    <section class="section">
+
+      <!-- ================= Apertura ================= -->
+      <div class="card rounded-4 mb-4" id="panel-sin-turno">
+        <div class="card-body">
+          <h5 class="card-title"><i class="fa-solid fa-door-open me-2"></i>Abrir turno</h5>
+          <p class="text-muted small">No tienes un turno abierto. Abre la caja antes de cobrar en efectivo.</p>
+          <form id="form-abrir-turno" class="row g-3">
+            <div class="col-md-4">
+              <label for="caja-seleccion" class="form-label small text-muted">Caja</label>
+              <select class="form-select" id="caja-seleccion" required></select>
+            </div>
+            <div class="col-md-3">
+              <label for="saldo-inicial" class="form-label small text-muted">Saldo inicial (COP)</label>
+              <input type="number" class="form-control" id="saldo-inicial" min="0" step="0.01" value="0" required>
+            </div>
+            <div class="col-md-5">
+              <label for="observaciones-apertura" class="form-label small text-muted">Observaciones</label>
+              <input type="text" class="form-control" id="observaciones-apertura" maxlength="200" placeholder="Opcional">
+            </div>
+            <div class="col-12">
+              <button type="submit" class="btn btn-primary" id="btn-abrir-turno">
+                <i class="fa-solid fa-cash-register me-2"></i> Abrir turno
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- ================= Turno abierto ================= -->
+      <div id="panel-con-turno" class="d-none">
+        <div class="alert alert-success py-2 px-3 small" id="estado-turno"></div>
+
+        <div class="row g-3 mb-4">
+          <div class="col-6 col-lg-3">
+            <div class="card rounded-4 h-100"><div class="card-body">
+              <div class="small text-muted">Efectivo esperado</div>
+              <div class="fs-5 fw-bold" id="stat-efectivo">$ 0</div>
+            </div></div>
+          </div>
+          <div class="col-6 col-lg-3">
+            <div class="card rounded-4 h-100"><div class="card-body">
+              <div class="small text-muted">Ventas totales</div>
+              <div class="fs-5 fw-bold" id="stat-ventas">$ 0</div>
+            </div></div>
+          </div>
+          <div class="col-6 col-lg-3">
+            <div class="card rounded-4 h-100"><div class="card-body">
+              <div class="small text-muted">Egresos</div>
+              <div class="fs-5 fw-bold" id="stat-egresos">$ 0</div>
+            </div></div>
+          </div>
+          <div class="col-6 col-lg-3">
+            <div class="card rounded-4 h-100"><div class="card-body">
+              <div class="small text-muted">Retiros</div>
+              <div class="fs-5 fw-bold" id="stat-retiros">$ 0</div>
+            </div></div>
+          </div>
+        </div>
+
+        <div class="card rounded-4 mb-3">
+          <div class="card-body d-flex flex-wrap gap-2 align-items-center justify-content-between">
+            <div class="small text-muted" id="resumen-ventas"></div>
+            <div class="d-flex flex-wrap gap-2">
+              <button type="button" class="btn btn-sm btn-outline-info" id="btn-arqueo">
+                <i class="fa-solid fa-scale-balanced me-1"></i> Arqueo parcial
+              </button>
+              <button type="button" class="btn btn-sm btn-outline-primary" id="btn-nuevo-movimiento">
+                <i class="fa-solid fa-plus me-1"></i> Movimiento
+              </button>
+              <button type="button" class="btn btn-sm btn-success" id="btn-cerrar-turno">
+                <i class="fa-solid fa-circle-check me-1"></i> Cerrar turno
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card rounded-4 mb-4 d-none" id="panel-movimiento">
+          <div class="card-body">
+            <h5 class="card-title"><i class="fa-solid fa-plus me-2"></i>Nuevo movimiento</h5>
+            <form id="form-movimiento" class="row g-3">
+              <div class="col-md-2">
+                <label for="mov-tipo" class="form-label small text-muted">Tipo</label>
+                <select class="form-select" id="mov-tipo" required>
+                  <option value="INGRESO">Ingreso</option>
+                  <option value="EGRESO">Egreso</option>
+                  <option value="RETIRO">Retiro</option>
+                </select>
+              </div>
+              <div class="col-md-2">
+                <label for="mov-valor" class="form-label small text-muted">Valor (COP)</label>
+                <input type="number" class="form-control" id="mov-valor" min="0.01" step="0.01" required>
+              </div>
+              <div class="col-md-4">
+                <label for="mov-concepto" class="form-label small text-muted">Concepto</label>
+                <input type="text" class="form-control" id="mov-concepto" maxlength="150" required
+                       placeholder="Ej. Gasolina, hielo, domiciliario">
+              </div>
+              <div class="col-md-2">
+                <label for="mov-forma-pago" class="form-label small text-muted">Medio</label>
+                <select class="form-select" id="mov-forma-pago">
+                  <option value="EFECTIVO">Efectivo</option>
+                  <option value="TRANSFERENCIA">Transferencia</option>
+                </select>
+              </div>
+              <div class="col-md-2 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary w-100" id="btn-guardar-movimiento">Registrar</button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <div class="card rounded-4 mb-4">
+          <div class="card-body">
+            <h5 class="card-title"><i class="fa-solid fa-list me-2"></i>Movimientos del turno</h5>
+            <div class="table-responsive">
+              <table class="table table-hover align-middle">
+                <thead><tr>
+                  <th>Hora</th><th>Tipo</th><th>Concepto</th><th>Medio</th><th class="text-end">Valor</th>
+                </tr></thead>
+                <tbody id="tbody-movimientos"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= Historial ================= -->
+      <div class="card rounded-4">
+        <div class="card-body">
+          <h5 class="card-title"><i class="fa-solid fa-clock-rotate-left me-2"></i>Historial de turnos</h5>
+          <form id="form-reporte" class="row g-2 align-items-end mb-3">
+            <div class="col-6 col-md-3">
+              <label for="filtro-desde" class="form-label small text-muted">Desde</label>
+              <input type="date" class="form-control" id="filtro-desde">
+            </div>
+            <div class="col-6 col-md-3">
+              <label for="filtro-hasta" class="form-label small text-muted">Hasta</label>
+              <input type="date" class="form-control" id="filtro-hasta">
+            </div>
+            <div class="col-6 col-md-3">
+              <label for="filtro-caja" class="form-label small text-muted">Caja</label>
+              <select class="form-select" id="filtro-caja"><option value="">Todas</option></select>
+            </div>
+            <div class="col-6 col-md-3">
+              <button type="submit" class="btn btn-outline-primary w-100" id="btn-buscar-reporte">
+                <i class="fa-solid fa-magnifying-glass me-1"></i> Buscar
+              </button>
+            </div>
+          </form>
+          <div id="resumen-cajeros" class="small text-muted mb-3"></div>
+          <div class="table-responsive">
+            <table class="table table-hover align-middle">
+              <thead><tr>
+                <th>Cierre</th><th>Caja</th><th>Cajero</th>
+                <th class="text-end">Esperado</th><th class="text-end">Contado</th>
+                <th class="text-end">Diferencia</th><th></th>
+              </tr></thead>
+              <tbody id="tbody-historial"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- ================= Modal nueva caja ================= -->
+  <div class="modal fade" id="modal-nueva-caja" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content rounded-4">
+        <div class="modal-header bg-primary text-white">
+          <h5 class="modal-title"><i class="fa-solid fa-cash-register me-2"></i>Nueva caja</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <form id="form-nueva-caja" class="needs-validation" novalidate>
+          <div class="modal-body">
+            <div class="mb-3">
+              <label for="caja-nombre" class="form-label small text-muted">Nombre <span class="text-danger">*</span></label>
+              <input type="text" class="form-control" id="caja-nombre" maxlength="80" required placeholder="Ej. Caja principal">
+              <div class="invalid-feedback">Escribe el nombre de la caja.</div>
+            </div>
+            <div class="mb-3">
+              <label for="caja-descripcion" class="form-label small text-muted">Descripción</label>
+              <textarea class="form-control" id="caja-descripcion" rows="2" maxlength="200" placeholder="Opcional"></textarea>
+            </div>
+            <div class="form-check form-switch">
+              <input class="form-check-input" type="checkbox" id="caja-activa" checked>
+              <label class="form-check-label small" for="caja-activa">Caja activa</label>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+            <button type="submit" class="btn btn-primary" id="btn-guardar-caja">
+              <i class="fa-solid fa-floppy-disk me-1"></i> Guardar caja
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= Modal cierre ================= -->
+  <div class="modal fade" id="modal-cierre" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+      <div class="modal-content rounded-4">
+        <div class="modal-header bg-success text-white">
+          <h5 class="modal-title"><i class="fa-solid fa-circle-check me-2"></i>Cerrar turno</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <form id="form-cierre">
+          <div class="modal-body">
+            <div class="row g-3 mb-3">
+              <div class="col-4"><div class="small text-muted">Esperado</div><div class="fw-bold" id="cierre-esperado">$ 0</div></div>
+              <div class="col-4"><div class="small text-muted">Contado</div><div class="fw-bold" id="cierre-contado">$ 0</div></div>
+              <div class="col-4"><div class="small text-muted">Diferencia</div><div class="fw-bold" id="cierre-diferencia">$ 0</div></div>
+            </div>
+            <h6 class="small text-muted text-uppercase">Conteo por denominación (COP)</h6>
+            <div class="row g-2" id="desglose-lista"></div>
+            <div class="mt-3">
+              <label for="cierre-observaciones" class="form-label small text-muted">
+                Observaciones <span class="text-danger">*</span> si hay diferencia
+              </label>
+              <textarea class="form-control" id="cierre-observaciones" rows="2" maxlength="500"
+                        placeholder="Ej. Faltante por cambio entregado al cliente"></textarea>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+            <button type="submit" class="btn btn-success" id="btn-confirmar-cierre">
+              <i class="fa-solid fa-circle-check me-2"></i> Confirmar cierre
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= Modal detalle (cierre Z) ================= -->
+  <div class="modal fade" id="modal-detalle" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+      <div class="modal-content rounded-4">
+        <div class="modal-header">
+          <h5 class="modal-title"><i class="fa-solid fa-receipt me-2"></i>Detalle del cierre</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <div class="modal-body cierre-z" id="detalle-cierre"></div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+          <button type="button" class="btn btn-outline-primary" id="btn-imprimir-detalle">
+            <i class="fa-solid fa-print me-1"></i> Imprimir
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="../assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="../assets/js/config.js"></script>
+  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/layout.js"></script>
+  <script src="../assets/js/app.js"></script>
+  <script src="../assets/js/pages/caja.js"></script>
+  <script>Layout.init();</script>
+</body>
+</html>

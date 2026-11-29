@@ -1,494 +1,469 @@
--- ====================================================
--- SISTEMA: API INVENTARIO (Cloudflare Worker + Supabase)
--- ESQUEMA: PostgreSQL / Supabase
--- PATRON:  MVC (basado en el modelo casacloset)
--- ====================================================
--- MODELO HIBRIDO DE AUTENTICACION:
---   email + password  -> SUPABASE AUTH (auth.users)
---   datos del perfil  -> tabla public.usuarios (via auth_id)
--- La tabla usuarios NO guarda contrasena ni usuario de login.
--- ====================================================
--- MODULOS / OPCIONES / PERMISOS / ROLES / RPMOS
--- el acceso a modulos se valida por CLAVE en la BD
--- ====================================================
+-- WARNING: This schema is for context only and is not meant to be run.
+-- Table order and constraints may not be valid for execution.
 
-BEGIN;
-
--- -------------------------------------------------------
--- Tabla de Roles (equivale a CARGO en casacloset)
--- -------------------------------------------------------
-CREATE TABLE IF NOT EXISTS public.roles (
-    id_rol               INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    nombre_rol           VARCHAR(250) NOT NULL UNIQUE,
-    descripcion          VARCHAR(250),
-    creado_por           INTEGER,
-    fecha_creacion       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    actualizado_por      INTEGER,
-    fecha_actualizacion  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    eliminado_por        INTEGER,
-    fecha_eliminacion    TIMESTAMPTZ
+CREATE TABLE public.roles (
+  id_rol integer GENERATED ALWAYS AS IDENTITY NOT NULL,
+  nombre_rol character varying NOT NULL UNIQUE,
+  descripcion character varying,
+  creado_por integer,
+  fecha_creacion timestamp with time zone NOT NULL DEFAULT now(),
+  actualizado_por integer,
+  fecha_actualizacion timestamp with time zone NOT NULL DEFAULT now(),
+  eliminado_por integer,
+  fecha_eliminacion timestamp with time zone,
+  CONSTRAINT roles_pkey PRIMARY KEY (id_rol)
 );
-
--- -------------------------------------------------------
--- Tabla de Usuarios (datos adicionales del perfil)
--- Login (email/password) vive en SUPABASE AUTH.
--- auth_id = id de auth.users (el login de Supabase Auth)
--- -------------------------------------------------------
-CREATE TABLE IF NOT EXISTS public.usuarios (
-    id_usuario           INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    auth_id              UUID UNIQUE,
-    id_rol               INTEGER,
-    nombre               VARCHAR(250),
-    apellido             VARCHAR(250),
-    tipo_documento       VARCHAR(20) DEFAULT 'CC',
-    n_documento          VARCHAR(30),
-    n_telefono           VARCHAR(20),
-    whatsapp             VARCHAR(20),
-    email                VARCHAR(250) NOT NULL,
-    estado               VARCHAR(20) DEFAULT 'Activo',
-    estado_verificacion  VARCHAR(20) DEFAULT 'NO VERIFICADO',
-    creado_por           INTEGER,
-    fecha_creacion       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    actualizado_por      INTEGER,
-    fecha_actualizacion  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    eliminado_por        INTEGER,
-    fecha_eliminacion    TIMESTAMPTZ,
-    FOREIGN KEY (id_rol) REFERENCES public.roles(id_rol),
-    FOREIGN KEY (auth_id) REFERENCES auth.users(id) ON DELETE SET NULL
+CREATE TABLE public.usuarios (
+  id_usuario integer GENERATED ALWAYS AS IDENTITY NOT NULL,
+  auth_id uuid UNIQUE,
+  id_rol integer,
+  nombre character varying,
+  apellido character varying,
+  tipo_documento character varying DEFAULT 'CC'::character varying,
+  n_documento character varying,
+  n_telefono character varying,
+  whatsapp character varying,
+  email character varying NOT NULL,
+  estado character varying DEFAULT 'Activo'::character varying,
+  estado_verificacion character varying DEFAULT 'NO VERIFICADO'::character varying,
+  creado_por integer,
+  fecha_creacion timestamp with time zone NOT NULL DEFAULT now(),
+  actualizado_por integer,
+  fecha_actualizacion timestamp with time zone NOT NULL DEFAULT now(),
+  eliminado_por integer,
+  fecha_eliminacion timestamp with time zone,
+  CONSTRAINT usuarios_pkey PRIMARY KEY (id_usuario),
+  CONSTRAINT usuarios_id_rol_fkey FOREIGN KEY (id_rol) REFERENCES public.roles(id_rol),
+  CONSTRAINT usuarios_auth_id_fkey FOREIGN KEY (auth_id) REFERENCES auth.users(id)
 );
-
--- -------------------------------------------------------
--- Tabla de Modulos (equivalente a MODULOS en casacloset)
--- -------------------------------------------------------
-CREATE TABLE IF NOT EXISTS public.modulos (
-    id_modulo            INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    nombre_modulo        VARCHAR(250) NOT NULL,
-    descripcion_modulo   VARCHAR(250),
-    clave                VARCHAR(250) NOT NULL UNIQUE,
-    estado               VARCHAR(20) DEFAULT 'activo',
-    creado_por           INTEGER,
-    fecha_creacion       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    actualizado_por      INTEGER,
-    fecha_actualizacion  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    eliminado_por        INTEGER,
-    fecha_eliminacion    TIMESTAMPTZ
+CREATE TABLE public.modulos (
+  id_modulo integer GENERATED ALWAYS AS IDENTITY NOT NULL,
+  nombre_modulo character varying NOT NULL,
+  descripcion_modulo character varying,
+  clave character varying NOT NULL UNIQUE,
+  estado character varying DEFAULT 'activo'::character varying,
+  creado_por integer,
+  fecha_creacion timestamp with time zone NOT NULL DEFAULT now(),
+  actualizado_por integer,
+  fecha_actualizacion timestamp with time zone NOT NULL DEFAULT now(),
+  eliminado_por integer,
+  fecha_eliminacion timestamp with time zone,
+  CONSTRAINT modulos_pkey PRIMARY KEY (id_modulo)
 );
-
--- -------------------------------------------------------
--- Tabla de Opciones (equivale a OPCIONES en casacloset)
--- -------------------------------------------------------
-CREATE TABLE IF NOT EXISTS public.opciones (
-    id_opcion            INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    id_modulo            INTEGER NOT NULL,
-    nombre_opcion        VARCHAR(250) NOT NULL,
-    descripcion_opcion   VARCHAR(250),
-    clave                VARCHAR(250) NOT NULL,
-    estado               VARCHAR(20) DEFAULT 'activo',
-    creado_por           INTEGER,
-    fecha_creacion       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    actualizado_por      INTEGER,
-    fecha_actualizacion  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    eliminado_por        INTEGER,
-    fecha_eliminacion    TIMESTAMPTZ,
-    FOREIGN KEY (id_modulo) REFERENCES public.modulos(id_modulo),
-    UNIQUE (id_modulo, clave)
+CREATE TABLE public.opciones (
+  id_opcion integer GENERATED ALWAYS AS IDENTITY NOT NULL,
+  id_modulo integer NOT NULL,
+  nombre_opcion character varying NOT NULL,
+  descripcion_opcion character varying,
+  clave character varying NOT NULL,
+  estado character varying DEFAULT 'activo'::character varying,
+  creado_por integer,
+  fecha_creacion timestamp with time zone NOT NULL DEFAULT now(),
+  actualizado_por integer,
+  fecha_actualizacion timestamp with time zone NOT NULL DEFAULT now(),
+  eliminado_por integer,
+  fecha_eliminacion timestamp with time zone,
+  CONSTRAINT opciones_pkey PRIMARY KEY (id_opcion),
+  CONSTRAINT opciones_id_modulo_fkey FOREIGN KEY (id_modulo) REFERENCES public.modulos(id_modulo)
 );
-
--- -------------------------------------------------------
--- Tabla de Permisos (equivale a PERMISOS en casacloset)
--- -------------------------------------------------------
-CREATE TABLE IF NOT EXISTS public.permisos (
-    id_permiso           INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    nombre_permiso       VARCHAR(250) NOT NULL,
-    descripcion_permiso  VARCHAR(250),
-    clave                VARCHAR(250) NOT NULL UNIQUE,
-    estado               VARCHAR(20) DEFAULT 'activo',
-    creado_por           INTEGER,
-    fecha_creacion       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    actualizado_por      INTEGER,
-    fecha_actualizacion  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    eliminado_por        INTEGER,
-    fecha_eliminacion    TIMESTAMPTZ
+CREATE TABLE public.permisos (
+  id_permiso integer GENERATED ALWAYS AS IDENTITY NOT NULL,
+  nombre_permiso character varying NOT NULL,
+  descripcion_permiso character varying,
+  clave character varying NOT NULL UNIQUE,
+  estado character varying DEFAULT 'activo'::character varying,
+  creado_por integer,
+  fecha_creacion timestamp with time zone NOT NULL DEFAULT now(),
+  actualizado_por integer,
+  fecha_actualizacion timestamp with time zone NOT NULL DEFAULT now(),
+  eliminado_por integer,
+  fecha_eliminacion timestamp with time zone,
+  CONSTRAINT permisos_pkey PRIMARY KEY (id_permiso)
 );
-
--- -------------------------------------------------------
--- Tabla RPMO (Rol - Modulo - Opcion - Permiso)
--- equivale a CARGO_MODULO_OPCION_PERMISO en casacloset
--- -------------------------------------------------------
-CREATE TABLE IF NOT EXISTS public.rpmos (
-    id_rol               INTEGER NOT NULL,
-    id_modulo            INTEGER NOT NULL,
-    id_opcion            INTEGER NOT NULL,
-    id_permiso           INTEGER NOT NULL,
-    creado_por           INTEGER,
-    fecha_creacion       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    actualizado_por      INTEGER,
-    fecha_actualizacion  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    eliminado_por        INTEGER,
-    fecha_eliminacion    TIMESTAMPTZ,
-    PRIMARY KEY (id_rol, id_modulo, id_opcion, id_permiso),
-    FOREIGN KEY (id_rol)     REFERENCES public.roles(id_rol),
-    FOREIGN KEY (id_modulo)  REFERENCES public.modulos(id_modulo),
-    FOREIGN KEY (id_opcion)  REFERENCES public.opciones(id_opcion),
-    FOREIGN KEY (id_permiso) REFERENCES public.permisos(id_permiso)
+CREATE TABLE public.rpmos (
+  id_rol integer NOT NULL,
+  id_modulo integer NOT NULL,
+  id_opcion integer NOT NULL,
+  id_permiso integer NOT NULL,
+  creado_por integer,
+  fecha_creacion timestamp with time zone NOT NULL DEFAULT now(),
+  actualizado_por integer,
+  fecha_actualizacion timestamp with time zone NOT NULL DEFAULT now(),
+  eliminado_por integer,
+  fecha_eliminacion timestamp with time zone,
+  CONSTRAINT rpmos_pkey PRIMARY KEY (id_rol, id_modulo, id_opcion, id_permiso),
+  CONSTRAINT rpmos_id_rol_fkey FOREIGN KEY (id_rol) REFERENCES public.roles(id_rol),
+  CONSTRAINT rpmos_id_modulo_fkey FOREIGN KEY (id_modulo) REFERENCES public.modulos(id_modulo),
+  CONSTRAINT rpmos_id_opcion_fkey FOREIGN KEY (id_opcion) REFERENCES public.opciones(id_opcion),
+  CONSTRAINT rpmos_id_permiso_fkey FOREIGN KEY (id_permiso) REFERENCES public.permisos(id_permiso)
 );
-
--- -------------------------------------------------------
--- Tabla de Tokens (verificacion por codigo)
--- -------------------------------------------------------
-CREATE TABLE IF NOT EXISTS public.tokens (
-    id_token             INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    id_usuario           INTEGER NOT NULL,
-    token                VARCHAR(10) NOT NULL,
-    expira               TIMESTAMPTZ NOT NULL,
-    usado                BOOLEAN DEFAULT FALSE,
-    creado_en            TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    FOREIGN KEY (id_usuario) REFERENCES public.usuarios(id_usuario) ON DELETE CASCADE
+CREATE TABLE public.tokens (
+  id_token integer GENERATED ALWAYS AS IDENTITY NOT NULL,
+  id_usuario integer NOT NULL,
+  token character varying NOT NULL,
+  expira timestamp with time zone NOT NULL,
+  usado boolean DEFAULT false,
+  creado_en timestamp with time zone NOT NULL DEFAULT now(),
+  CONSTRAINT tokens_pkey PRIMARY KEY (id_token),
+  CONSTRAINT tokens_id_usuario_fkey FOREIGN KEY (id_usuario) REFERENCES public.usuarios(id_usuario)
 );
-
--- -------------------------------------------------------
--- Enum: tipo de documento de clientes
--- -------------------------------------------------------
-DO $$
-BEGIN
-    IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'tipo_documento_enum') THEN
-        CREATE TYPE public.tipo_documento_enum AS ENUM (
-            'CC', 'NIT', 'PT', 'TI', 'OTROS'
-        );
-    END IF;
-END $$;
-
--- -------------------------------------------------------
--- Enum: responsabilidad tributaria de proveedores
--- -------------------------------------------------------
-DO $$
-BEGIN
-    IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'tipo_responsabilidad_tributaria') THEN
-        CREATE TYPE public.tipo_responsabilidad_tributaria AS ENUM (
-            'Persona Natural', 'Persona Jurídica'
-        );
-    END IF;
-END $$;
-
--- -------------------------------------------------------
--- Tabla de Clientes
--- -------------------------------------------------------
-CREATE TABLE IF NOT EXISTS public.clientes (
-    id_cliente           BIGSERIAL PRIMARY KEY,
-    nombre_cliente       VARCHAR(255) NOT NULL,
-    tipo_documento       public.tipo_documento_enum NOT NULL,
-    numero_documento     VARCHAR(255) NOT NULL UNIQUE,
-    telefono             VARCHAR(50),
-    correo               VARCHAR(255),
-    creado_por           INT NOT NULL,
-    fecha_creacion       TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    actualizado_por      INT,
-    fecha_actualizacion  TIMESTAMP WITH TIME ZONE,
-    eliminado_por        INT,
-    fecha_eliminacion    TIMESTAMP WITH TIME ZONE
+CREATE TABLE public.clientes (
+  id_cliente bigint NOT NULL DEFAULT nextval('clientes_id_cliente_seq'::regclass),
+  nombre_cliente character varying NOT NULL,
+  tipo_documento USER-DEFINED NOT NULL,
+  numero_documento character varying NOT NULL UNIQUE,
+  telefono character varying,
+  correo character varying,
+  creado_por integer NOT NULL,
+  fecha_creacion timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
+  actualizado_por integer,
+  fecha_actualizacion timestamp with time zone,
+  eliminado_por integer,
+  fecha_eliminacion timestamp with time zone,
+  CONSTRAINT clientes_pkey PRIMARY KEY (id_cliente)
 );
-
--- -------------------------------------------------------
--- Tabla de detalles dinamicos/variables de clientes
--- (ej: preferencia_mesa, alergias, cumpleanos, descuento_frecuente)
--- -------------------------------------------------------
-CREATE TABLE IF NOT EXISTS public.detalles_cliente (
-    id_detalle_cliente   BIGSERIAL PRIMARY KEY,
-    id_cliente           BIGINT NOT NULL REFERENCES public.clientes(id_cliente) ON DELETE CASCADE,
-    campo                VARCHAR(100) NOT NULL,
-    valor                TEXT NOT NULL,
-    creado_por           INT NOT NULL,
-    fecha_creacion       TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    actualizado_por      INT,
-    fecha_actualizacion  TIMESTAMP WITH TIME ZONE,
-    eliminado_por        INT,
-    fecha_eliminacion    TIMESTAMP WITH TIME ZONE
+CREATE TABLE public.detalles_cliente (
+  id_detalle_cliente bigint NOT NULL DEFAULT nextval('detalles_cliente_id_detalle_cliente_seq'::regclass),
+  id_cliente bigint NOT NULL,
+  campo character varying NOT NULL,
+  valor text NOT NULL,
+  creado_por integer NOT NULL,
+  fecha_creacion timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
+  actualizado_por integer,
+  fecha_actualizacion timestamp with time zone,
+  eliminado_por integer,
+  fecha_eliminacion timestamp with time zone,
+  CONSTRAINT detalles_cliente_pkey PRIMARY KEY (id_detalle_cliente),
+  CONSTRAINT detalles_cliente_id_cliente_fkey FOREIGN KEY (id_cliente) REFERENCES public.clientes(id_cliente)
 );
-
--- -------------------------------------------------------
--- Trigger: fecha_actualizacion en cada UPDATE
--- -------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.marcar_fecha_actualizacion()
-RETURNS TRIGGER
-LANGUAGE plpgsql
-AS $$
-BEGIN
-    NEW.fecha_actualizacion = NOW();
-    RETURN NEW;
-END;
-$$;
-
-DROP TRIGGER IF EXISTS trg_clientes_fecha_actualizacion ON public.clientes;
-CREATE TRIGGER trg_clientes_fecha_actualizacion
-    BEFORE UPDATE ON public.clientes
-    FOR EACH ROW EXECUTE FUNCTION public.marcar_fecha_actualizacion();
-
-DROP TRIGGER IF EXISTS trg_detalles_cliente_fecha_actualizacion ON public.detalles_cliente;
-CREATE TRIGGER trg_detalles_cliente_fecha_actualizacion
-    BEFORE UPDATE ON public.detalles_cliente
-    FOR EACH ROW EXECUTE FUNCTION public.marcar_fecha_actualizacion();
-
--- -------------------------------------------------------
--- Tabla de Proveedores
--- -------------------------------------------------------
-CREATE TABLE IF NOT EXISTS public.proveedores (
-    id_proveedor              BIGSERIAL PRIMARY KEY,
-    nombre_proveedor          VARCHAR(255) NOT NULL,
-    responsabilidad_tributaria public.tipo_responsabilidad_tributaria NOT NULL,
-    tipo_documento            public.tipo_documento_enum NOT NULL,
-    numero_documento          VARCHAR(255) NOT NULL UNIQUE,
-    descripcion               TEXT,
-    creado_por                INT NOT NULL,
-    fecha_creacion            TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    actualizado_por           INT,
-    fecha_actualizacion       TIMESTAMP WITH TIME ZONE,
-    eliminado_por             INT,
-    fecha_eliminacion         TIMESTAMP WITH TIME ZONE
+CREATE TABLE public.proveedores (
+  id_proveedor bigint NOT NULL DEFAULT nextval('proveedores_id_proveedor_seq'::regclass),
+  nombre_proveedor character varying NOT NULL,
+  responsabilidad_tributaria USER-DEFINED NOT NULL,
+  tipo_documento USER-DEFINED NOT NULL,
+  numero_documento character varying NOT NULL UNIQUE,
+  descripcion text,
+  creado_por integer NOT NULL,
+  fecha_creacion timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
+  actualizado_por integer,
+  fecha_actualizacion timestamp with time zone,
+  eliminado_por integer,
+  fecha_eliminacion timestamp with time zone,
+  CONSTRAINT proveedores_pkey PRIMARY KEY (id_proveedor)
 );
-
--- -------------------------------------------------------
--- Tabla de detalles dinamicos/variables de proveedores
--- (ej: dias_credito, contacto_secundario, banco, tipo_cuenta, numero_cuenta)
--- -------------------------------------------------------
-CREATE TABLE IF NOT EXISTS public.detalles_proveedor (
-    id_detalle_proveedor BIGSERIAL PRIMARY KEY,
-    id_proveedor         BIGINT NOT NULL REFERENCES public.proveedores(id_proveedor) ON DELETE CASCADE,
-    campo                VARCHAR(100) NOT NULL,
-    valor                TEXT NOT NULL,
-    creado_por           INT NOT NULL,
-    fecha_creacion       TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    actualizado_por      INT,
-    fecha_actualizacion  TIMESTAMP WITH TIME ZONE,
-    eliminado_por        INT,
-    fecha_eliminacion    TIMESTAMP WITH TIME ZONE
+CREATE TABLE public.detalles_proveedor (
+  id_detalle_proveedor bigint NOT NULL DEFAULT nextval('detalles_proveedor_id_detalle_proveedor_seq'::regclass),
+  id_proveedor bigint NOT NULL,
+  campo character varying NOT NULL,
+  valor text NOT NULL,
+  creado_por integer NOT NULL,
+  fecha_creacion timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
+  actualizado_por integer,
+  fecha_actualizacion timestamp with time zone,
+  eliminado_por integer,
+  fecha_eliminacion timestamp with time zone,
+  CONSTRAINT detalles_proveedor_pkey PRIMARY KEY (id_detalle_proveedor),
+  CONSTRAINT detalles_proveedor_id_proveedor_fkey FOREIGN KEY (id_proveedor) REFERENCES public.proveedores(id_proveedor)
 );
-
-DROP TRIGGER IF EXISTS trg_proveedores_fecha_actualizacion ON public.proveedores;
-CREATE TRIGGER trg_proveedores_fecha_actualizacion
-    BEFORE UPDATE ON public.proveedores
-    FOR EACH ROW EXECUTE FUNCTION public.marcar_fecha_actualizacion();
-
-DROP TRIGGER IF EXISTS trg_detalles_proveedor_fecha_actualizacion ON public.detalles_proveedor;
-CREATE TRIGGER trg_detalles_proveedor_fecha_actualizacion
-    BEFORE UPDATE ON public.detalles_proveedor
-    FOR EACH ROW EXECUTE FUNCTION public.marcar_fecha_actualizacion();
-
--- -------------------------------------------------------
--- Funcion auxiliar: el usuario autenticado es admin
--- -------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.is_admin()
-RETURNS BOOLEAN
-LANGUAGE sql
-SECURITY DEFINER
-SET search_path = public
-AS $$
-    SELECT EXISTS (
-        SELECT 1
-        FROM public.usuarios u
-        INNER JOIN public.roles r ON r.id_rol = u.id_rol
-        WHERE u.auth_id = auth.uid()
-          AND LOWER(r.nombre_rol) IN ('admin', 'administrador')
-          AND u.estado = 'Activo'
-          AND u.fecha_eliminacion IS NULL
-    );
-$$;
-
--- -------------------------------------------------------
--- Indices
--- -------------------------------------------------------
-CREATE INDEX IF NOT EXISTS idx_usuarios_auth_id      ON public.usuarios(auth_id);
-CREATE INDEX IF NOT EXISTS idx_usuarios_id_rol       ON public.usuarios(id_rol);
-CREATE INDEX IF NOT EXISTS idx_opciones_id_modulo    ON public.opciones(id_modulo);
-CREATE INDEX IF NOT EXISTS idx_rpmos_id_rol          ON public.rpmos(id_rol);
-CREATE INDEX IF NOT EXISTS idx_tokens_id_usuario     ON public.tokens(id_usuario);
-CREATE INDEX IF NOT EXISTS idx_clientes_tipo_documento  ON public.clientes(tipo_documento);
-CREATE INDEX IF NOT EXISTS idx_detalles_cliente_id_cliente ON public.detalles_cliente(id_cliente);
-CREATE INDEX IF NOT EXISTS idx_proveedores_tipo_documento ON public.proveedores(tipo_documento);
-CREATE INDEX IF NOT EXISTS idx_detalles_proveedor_id_proveedor ON public.detalles_proveedor(id_proveedor);
-
--- -------------------------------------------------------
--- Datos base (seed)
--- -------------------------------------------------------
-
--- Roles base
-INSERT INTO public.roles (nombre_rol, descripcion)
-VALUES ('Administrador', 'Acceso total al sistema')
-ON CONFLICT (nombre_rol) DO NOTHING;
-
-INSERT INTO public.roles (nombre_rol, descripcion)
-VALUES ('Usuario', 'Acceso segun permisos asignados')
-ON CONFLICT (nombre_rol) DO NOTHING;
-
--- Modulo: settings (configuracion del sistema)
-INSERT INTO public.modulos (nombre_modulo, descripcion_modulo, clave)
-VALUES ('Settings', 'Configuracion del sistema', 'settings')
-ON CONFLICT (clave) DO NOTHING;
-
--- Modulo: inventario (modulo principal del negocio)
-INSERT INTO public.modulos (nombre_modulo, descripcion_modulo, clave)
-VALUES ('Inventario', 'Gestion del inventario', 'inventario')
-ON CONFLICT (clave) DO NOTHING;
-
--- Modulo: ventas
-INSERT INTO public.modulos (nombre_modulo, descripcion_modulo, clave)
-VALUES ('Ventas', 'Gestion de ventas', 'ventas')
-ON CONFLICT (clave) DO NOTHING;
-
--- Modulo: reportes
-INSERT INTO public.modulos (nombre_modulo, descripcion_modulo, clave)
-VALUES ('Reportes', 'Reportes y estadisticas', 'reportes')
-ON CONFLICT (clave) DO NOTHING;
-
--- Modulo: clientes
-INSERT INTO public.modulos (nombre_modulo, descripcion_modulo, clave)
-VALUES ('Clientes', 'Gestion de clientes', 'clientes')
-ON CONFLICT (clave) DO NOTHING;
-
--- Modulo: proveedores
-INSERT INTO public.modulos (nombre_modulo, descripcion_modulo, clave)
-VALUES ('Proveedores', 'Gestion de proveedores', 'proveedores')
-ON CONFLICT (clave) DO NOTHING;
-
--- Opciones del modulo settings
-INSERT INTO public.opciones (id_modulo, nombre_opcion, descripcion_opcion, clave)
-SELECT m.id_modulo, 'Gestion de Modulos', 'Administrar modulos', 'manage_modules' FROM public.modulos m WHERE m.clave = 'settings'
-ON CONFLICT (id_modulo, clave) DO NOTHING;
-
-INSERT INTO public.opciones (id_modulo, nombre_opcion, descripcion_opcion, clave)
-SELECT m.id_modulo, 'Gestion de Opciones', 'Administrar opciones', 'manage_options' FROM public.modulos m WHERE m.clave = 'settings'
-ON CONFLICT (id_modulo, clave) DO NOTHING;
-
-INSERT INTO public.opciones (id_modulo, nombre_opcion, descripcion_opcion, clave)
-SELECT m.id_modulo, 'Gestion de Permisos', 'Administrar permisos', 'manage_permissions' FROM public.modulos m WHERE m.clave = 'settings'
-ON CONFLICT (id_modulo, clave) DO NOTHING;
-
-INSERT INTO public.opciones (id_modulo, nombre_opcion, descripcion_opcion, clave)
-SELECT m.id_modulo, 'Gestion de Roles', 'Administrar roles', 'manage_roles' FROM public.modulos m WHERE m.clave = 'settings'
-ON CONFLICT (id_modulo, clave) DO NOTHING;
-
-INSERT INTO public.opciones (id_modulo, nombre_opcion, descripcion_opcion, clave)
-SELECT m.id_modulo, 'Gestion de Usuarios', 'Administrar usuarios', 'manage_users' FROM public.modulos m WHERE m.clave = 'settings'
-ON CONFLICT (id_modulo, clave) DO NOTHING;
-
-INSERT INTO public.opciones (id_modulo, nombre_opcion, descripcion_opcion, clave)
-SELECT m.id_modulo, 'Gestion de RPMO', 'Asignar permisos por rol', 'manage_rpmo' FROM public.modulos m WHERE m.clave = 'settings'
-ON CONFLICT (id_modulo, clave) DO NOTHING;
-
-INSERT INTO public.opciones (id_modulo, nombre_opcion, descripcion_opcion, clave)
-SELECT m.id_modulo, 'Gestion de Tokens', 'Administrar tokens', 'manage_tokens' FROM public.modulos m WHERE m.clave = 'settings'
-ON CONFLICT (id_modulo, clave) DO NOTHING;
-
--- Opcion del modulo clientes
-INSERT INTO public.opciones (id_modulo, nombre_opcion, descripcion_opcion, clave)
-SELECT m.id_modulo, 'Gestion de Clientes', 'Administrar clientes', 'manage_clients' FROM public.modulos m WHERE m.clave = 'clientes'
-ON CONFLICT (id_modulo, clave) DO NOTHING;
-
--- Opcion del modulo proveedores
-INSERT INTO public.opciones (id_modulo, nombre_opcion, descripcion_opcion, clave)
-SELECT m.id_modulo, 'Gestion de Proveedores', 'Administrar proveedores', 'manage_suppliers' FROM public.modulos m WHERE m.clave = 'proveedores'
-ON CONFLICT (id_modulo, clave) DO NOTHING;
-
--- Permisos base (claves = lo que valida la API)
-INSERT INTO public.permisos (nombre_permiso, descripcion_permiso, clave)
-VALUES ('Crear', 'Permitido crear registros', 'create')
-ON CONFLICT (clave) DO NOTHING;
-
-INSERT INTO public.permisos (nombre_permiso, descripcion_permiso, clave)
-VALUES ('Leer', 'Permitido leer registros', 'read')
-ON CONFLICT (clave) DO NOTHING;
-
-INSERT INTO public.permisos (nombre_permiso, descripcion_permiso, clave)
-VALUES ('Actualizar', 'Permitido editar registros', 'update')
-ON CONFLICT (clave) DO NOTHING;
-
-INSERT INTO public.permisos (nombre_permiso, descripcion_permiso, clave)
-VALUES ('Eliminar', 'Permitido eliminar registros', 'delete')
-ON CONFLICT (clave) DO NOTHING;
-
--- Asignar TODOS los modulos/opciones/permisos al rol Administrador
-INSERT INTO public.rpmos (id_rol, id_modulo, id_opcion, id_permiso)
-SELECT r.id_rol, mo.id_modulo, op.id_opcion, pe.id_permiso
-FROM public.roles r
-    CROSS JOIN public.modulos mo
-    CROSS JOIN public.opciones op
-    CROSS JOIN public.permisos pe
-WHERE LOWER(r.nombre_rol) = 'administrador'
-ON CONFLICT (id_rol, id_modulo, id_opcion, id_permiso) DO NOTHING;
-
--- -------------------------------------------------------
--- RLS (Row Level Security)
--- Habilitar y crear politicas
--- -------------------------------------------------------
-ALTER TABLE public.roles      ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.usuarios   ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.modulos    ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.opciones   ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.permisos   ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.rpmos      ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.tokens     ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.clientes   ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.detalles_cliente ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.proveedores ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.detalles_proveedor ENABLE ROW LEVEL SECURITY;
-
--- Roles: solo admin gestiona, autenticados leen activos
-CREATE POLICY roles_lectura_autenticados ON public.roles
-    FOR SELECT TO authenticated USING (fecha_eliminacion IS NULL);
-CREATE POLICY roles_gestion_admin ON public.roles
-    FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
-
--- Usuarios: admin gestiona todo, usuarios normales solo su propio registro
-CREATE POLICY usuarios_administrador ON public.usuarios
-    FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
-CREATE POLICY usuarios_propios ON public.usuarios
-    FOR SELECT TO authenticated USING (auth_id = auth.uid());
-
--- Catalogos (modulos/opciones/permisos): lectura para autenticados, gestion solo admin
-CREATE POLICY modulos_lectura ON public.modulos
-    FOR SELECT TO authenticated USING (fecha_eliminacion IS NULL);
-CREATE POLICY modulos_gestion_admin ON public.modulos
-    FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
-
-CREATE POLICY opciones_lectura ON public.opciones
-    FOR SELECT TO authenticated USING (fecha_eliminacion IS NULL);
-CREATE POLICY opciones_gestion_admin ON public.opciones
-    FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
-
-CREATE POLICY permisos_lectura ON public.permisos
-    FOR SELECT TO authenticated USING (fecha_eliminacion IS NULL);
-CREATE POLICY permisos_gestion_admin ON public.permisos
-    FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
-
-CREATE POLICY rpmos_lectura ON public.rpmos
-    FOR SELECT TO authenticated USING (fecha_eliminacion IS NULL);
-CREATE POLICY rpmos_gestion_admin ON public.rpmos
-    FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
-
-CREATE POLICY tokens_gestion_admin ON public.tokens
-    FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
-CREATE POLICY tokens_propios ON public.tokens
-    FOR SELECT TO authenticated USING (
-        id_usuario IN (SELECT id_usuario FROM public.usuarios WHERE auth_id = auth.uid())
-    );
-
-CREATE POLICY clientes_lectura ON public.clientes
-    FOR SELECT TO authenticated USING (fecha_eliminacion IS NULL);
-CREATE POLICY clientes_gestion_admin ON public.clientes
-    FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
-
-CREATE POLICY detalles_cliente_lectura ON public.detalles_cliente
-    FOR SELECT TO authenticated USING (fecha_eliminacion IS NULL);
-CREATE POLICY detalles_cliente_gestion_admin ON public.detalles_cliente
-    FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
-
-CREATE POLICY proveedores_lectura ON public.proveedores
-    FOR SELECT TO authenticated USING (fecha_eliminacion IS NULL);
-CREATE POLICY proveedores_gestion_admin ON public.proveedores
-    FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
-
-CREATE POLICY detalles_proveedor_lectura ON public.detalles_proveedor
-    FOR SELECT TO authenticated USING (fecha_eliminacion IS NULL);
-CREATE POLICY detalles_proveedor_gestion_admin ON public.detalles_proveedor
-    FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
-
-COMMIT;
+CREATE TABLE public.articulos (
+  id_articulo bigint NOT NULL DEFAULT nextval('articulos_id_articulo_seq'::regclass),
+  nombre_articulo character varying NOT NULL,
+  unidad character varying NOT NULL,
+  precio_articulo numeric NOT NULL DEFAULT 0.00,
+  descripcion character varying,
+  stock_actual numeric NOT NULL DEFAULT 0.00,
+  creado_por integer NOT NULL,
+  fecha_creacion timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
+  actualizado_por integer,
+  fecha_actualizacion timestamp with time zone,
+  eliminado_por integer,
+  fecha_eliminacion timestamp with time zone,
+  sku character varying,
+  codigo_barras character varying,
+  id_categoria bigint,
+  id_unidad bigint,
+  stock_minimo numeric NOT NULL DEFAULT 0,
+  costo_promedio numeric NOT NULL DEFAULT 0,
+  controla_vencimiento boolean NOT NULL DEFAULT false,
+  permite_stock_negativo boolean NOT NULL DEFAULT false,
+  activo boolean NOT NULL DEFAULT true,
+  CONSTRAINT articulos_pkey PRIMARY KEY (id_articulo),
+  CONSTRAINT articulos_id_categoria_fkey FOREIGN KEY (id_categoria) REFERENCES public.categorias(id_categoria),
+  CONSTRAINT articulos_id_unidad_fkey FOREIGN KEY (id_unidad) REFERENCES public.unidades_medida(id_unidad)
+);
+CREATE TABLE public.productos (
+  id_producto bigint NOT NULL DEFAULT nextval('productos_id_producto_seq'::regclass),
+  nombre_producto character varying NOT NULL,
+  precio_venta numeric NOT NULL,
+  descripcion text,
+  disponible boolean DEFAULT true,
+  creado_por integer NOT NULL,
+  fecha_creacion timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
+  actualizado_por integer,
+  fecha_actualizacion timestamp with time zone,
+  eliminado_por integer,
+  fecha_eliminacion timestamp with time zone,
+  sku character varying,
+  codigo_barras character varying,
+  id_categoria bigint,
+  tipo_producto character varying NOT NULL DEFAULT 'PREPARADO'::character varying CHECK (tipo_producto::text = ANY (ARRAY['PREPARADO'::character varying, 'DIRECTO'::character varying, 'ELABORADO'::character varying]::text[])),
+  controla_stock_terminado boolean NOT NULL DEFAULT false,
+  stock_actual numeric NOT NULL DEFAULT 0,
+  stock_minimo numeric NOT NULL DEFAULT 0,
+  costo_preparacion numeric NOT NULL DEFAULT 0,
+  activo boolean NOT NULL DEFAULT true,
+  CONSTRAINT productos_pkey PRIMARY KEY (id_producto),
+  CONSTRAINT productos_id_categoria_fkey FOREIGN KEY (id_categoria) REFERENCES public.categorias(id_categoria)
+);
+CREATE TABLE public.detalle_producto (
+  id_detalle_producto bigint NOT NULL DEFAULT nextval('detalle_producto_id_detalle_producto_seq'::regclass),
+  id_producto bigint NOT NULL,
+  id_articulo bigint NOT NULL,
+  cantidad_requerida numeric NOT NULL CHECK (cantidad_requerida > 0::numeric),
+  creado_por integer NOT NULL,
+  fecha_creacion timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
+  actualizado_por integer,
+  fecha_actualizacion timestamp with time zone,
+  eliminado_por integer,
+  fecha_eliminacion timestamp with time zone,
+  id_unidad bigint,
+  porcentaje_merma numeric NOT NULL DEFAULT 0 CHECK (porcentaje_merma >= 0::numeric AND porcentaje_merma < 100::numeric),
+  observacion text,
+  CONSTRAINT detalle_producto_pkey PRIMARY KEY (id_detalle_producto),
+  CONSTRAINT detalle_producto_id_producto_fkey FOREIGN KEY (id_producto) REFERENCES public.productos(id_producto),
+  CONSTRAINT detalle_producto_id_articulo_fkey FOREIGN KEY (id_articulo) REFERENCES public.articulos(id_articulo),
+  CONSTRAINT detalle_producto_id_unidad_fkey FOREIGN KEY (id_unidad) REFERENCES public.unidades_medida(id_unidad)
+);
+CREATE TABLE public.compras (
+  id_compra bigint NOT NULL DEFAULT nextval('compras_id_compra_seq'::regclass),
+  id_proveedor bigint NOT NULL,
+  total numeric NOT NULL DEFAULT 0.00,
+  creado_por integer NOT NULL,
+  fecha_creacion timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
+  actualizado_por integer,
+  fecha_actualizacion timestamp with time zone,
+  eliminado_por integer,
+  fecha_eliminacion timestamp with time zone,
+  numero_factura character varying,
+  fecha_compra timestamp with time zone NOT NULL DEFAULT now(),
+  fecha_recepcion timestamp with time zone,
+  estado character varying NOT NULL DEFAULT 'BORRADOR'::character varying CHECK (estado::text = ANY (ARRAY['BORRADOR'::character varying, 'PENDIENTE'::character varying, 'RECIBIDA_PARCIAL'::character varying, 'RECIBIDA'::character varying, 'CANCELADA'::character varying]::text[])),
+  subtotal numeric NOT NULL DEFAULT 0,
+  descuento numeric NOT NULL DEFAULT 0,
+  impuesto numeric NOT NULL DEFAULT 0,
+  observaciones text,
+  CONSTRAINT compras_pkey PRIMARY KEY (id_compra),
+  CONSTRAINT compras_id_proveedor_fkey FOREIGN KEY (id_proveedor) REFERENCES public.proveedores(id_proveedor)
+);
+CREATE TABLE public.detalle_compra (
+  id_detalle_compra bigint NOT NULL DEFAULT nextval('detalle_compra_id_detalle_compra_seq'::regclass),
+  id_compra bigint NOT NULL,
+  id_articulo bigint NOT NULL,
+  cantidad numeric NOT NULL,
+  precio_unitario numeric NOT NULL,
+  sub_total numeric NOT NULL,
+  total numeric NOT NULL,
+  creado_por integer NOT NULL,
+  fecha_creacion timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
+  actualizado_por integer,
+  fecha_actualizacion timestamp with time zone,
+  eliminado_por integer,
+  fecha_eliminacion timestamp with time zone,
+  cantidad_recibida numeric NOT NULL DEFAULT 0,
+  descuento numeric NOT NULL DEFAULT 0,
+  impuesto numeric NOT NULL DEFAULT 0,
+  observaciones text,
+  id_lote bigint,
+  CONSTRAINT detalle_compra_pkey PRIMARY KEY (id_detalle_compra),
+  CONSTRAINT detalle_compra_id_compra_fkey FOREIGN KEY (id_compra) REFERENCES public.compras(id_compra),
+  CONSTRAINT detalle_compra_id_articulo_fkey FOREIGN KEY (id_articulo) REFERENCES public.articulos(id_articulo),
+  CONSTRAINT detalle_compra_id_lote_fkey FOREIGN KEY (id_lote) REFERENCES public.lotes(id_lote)
+);
+CREATE TABLE public.ventas (
+  id_venta bigint NOT NULL DEFAULT nextval('ventas_id_venta_seq'::regclass),
+  id_cliente bigint,
+  fecha_venta timestamp with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  total numeric NOT NULL,
+  forma_pago USER-DEFINED NOT NULL,
+  creado_por integer NOT NULL,
+  fecha_creacion timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
+  actualizado_por integer,
+  fecha_actualizacion timestamp with time zone,
+  eliminado_por integer,
+  fecha_eliminacion timestamp with time zone,
+  numero_pedido character varying,
+  tipo_servicio character varying NOT NULL DEFAULT 'MOSTRADOR'::character varying CHECK (tipo_servicio::text = ANY (ARRAY['MESA'::character varying, 'MOSTRADOR'::character varying, 'PARA_LLEVAR'::character varying, 'DOMICILIO'::character varying]::text[])),
+  estado_pedido character varying NOT NULL DEFAULT 'PENDIENTE'::character varying CHECK (estado_pedido::text = ANY (ARRAY['PENDIENTE'::character varying, 'CONFIRMADO'::character varying, 'PREPARANDO'::character varying, 'LISTO'::character varying, 'ENTREGADO'::character varying, 'CANCELADO'::character varying]::text[])),
+  subtotal numeric NOT NULL DEFAULT 0,
+  descuento numeric NOT NULL DEFAULT 0,
+  impuesto numeric NOT NULL DEFAULT 0,
+  observaciones text,
+  direccion_entrega text,
+  fecha_entrega timestamp with time zone,
+  id_mesa bigint,
+  CONSTRAINT ventas_pkey PRIMARY KEY (id_venta),
+  CONSTRAINT ventas_id_cliente_fkey FOREIGN KEY (id_cliente) REFERENCES public.clientes(id_cliente),
+  CONSTRAINT ventas_id_mesa_fkey FOREIGN KEY (id_mesa) REFERENCES public.mesas(id_mesa)
+);
+CREATE TABLE public.detalle_venta (
+  id_detalle_venta bigint NOT NULL DEFAULT nextval('detalle_venta_id_detalle_venta_seq'::regclass),
+  id_venta bigint NOT NULL,
+  id_producto bigint NOT NULL,
+  cantidad numeric NOT NULL CHECK (cantidad > 0::numeric),
+  precio_unitario numeric NOT NULL,
+  sub_total numeric NOT NULL,
+  total numeric NOT NULL,
+  creado_por integer NOT NULL,
+  fecha_creacion timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
+  actualizado_por integer,
+  fecha_actualizacion timestamp with time zone,
+  eliminado_por integer,
+  fecha_eliminacion timestamp with time zone,
+  costo_unitario numeric NOT NULL DEFAULT 0,
+  descuento numeric NOT NULL DEFAULT 0,
+  observaciones text,
+  CONSTRAINT detalle_venta_pkey PRIMARY KEY (id_detalle_venta),
+  CONSTRAINT detalle_venta_id_venta_fkey FOREIGN KEY (id_venta) REFERENCES public.ventas(id_venta),
+  CONSTRAINT detalle_venta_id_producto_fkey FOREIGN KEY (id_producto) REFERENCES public.productos(id_producto)
+);
+CREATE TABLE public.categorias (
+  id_categoria bigint NOT NULL DEFAULT nextval('categorias_id_categoria_seq'::regclass),
+  nombre character varying NOT NULL,
+  tipo character varying NOT NULL CHECK (tipo::text = ANY (ARRAY['ARTICULO'::character varying, 'PRODUCTO'::character varying, 'AMBOS'::character varying]::text[])),
+  descripcion text,
+  estado boolean NOT NULL DEFAULT true,
+  creado_por integer,
+  fecha_creacion timestamp with time zone NOT NULL DEFAULT now(),
+  actualizado_por integer,
+  fecha_actualizacion timestamp with time zone,
+  eliminado_por integer,
+  fecha_eliminacion timestamp with time zone,
+  CONSTRAINT categorias_pkey PRIMARY KEY (id_categoria)
+);
+CREATE TABLE public.unidades_medida (
+  id_unidad bigint NOT NULL DEFAULT nextval('unidades_medida_id_unidad_seq'::regclass),
+  nombre character varying NOT NULL,
+  abreviatura character varying NOT NULL UNIQUE,
+  tipo character varying NOT NULL CHECK (tipo::text = ANY (ARRAY['PESO'::character varying, 'VOLUMEN'::character varying, 'UNIDAD'::character varying, 'LONGITUD'::character varying]::text[])),
+  unidad_base_id bigint,
+  factor_a_base numeric NOT NULL DEFAULT 1 CHECK (factor_a_base > 0::numeric),
+  estado boolean NOT NULL DEFAULT true,
+  creado_por integer,
+  fecha_creacion timestamp with time zone NOT NULL DEFAULT now(),
+  actualizado_por integer,
+  fecha_actualizacion timestamp with time zone,
+  eliminado_por integer,
+  fecha_eliminacion timestamp with time zone,
+  CONSTRAINT unidades_medida_pkey PRIMARY KEY (id_unidad),
+  CONSTRAINT unidades_medida_unidad_base_id_fkey FOREIGN KEY (unidad_base_id) REFERENCES public.unidades_medida(id_unidad)
+);
+CREATE TABLE public.lotes (
+  id_lote bigint NOT NULL DEFAULT nextval('lotes_id_lote_seq'::regclass),
+  id_articulo bigint NOT NULL,
+  id_compra bigint,
+  numero_lote character varying,
+  fecha_ingreso timestamp with time zone NOT NULL DEFAULT now(),
+  fecha_vencimiento date,
+  cantidad_inicial numeric NOT NULL CHECK (cantidad_inicial > 0::numeric),
+  cantidad_disponible numeric NOT NULL CHECK (cantidad_disponible >= 0::numeric),
+  costo_unitario numeric NOT NULL DEFAULT 0,
+  estado character varying NOT NULL DEFAULT 'DISPONIBLE'::character varying CHECK (estado::text = ANY (ARRAY['DISPONIBLE'::character varying, 'AGOTADO'::character varying, 'VENCIDO'::character varying, 'BLOQUEADO'::character varying]::text[])),
+  creado_por integer,
+  fecha_creacion timestamp with time zone NOT NULL DEFAULT now(),
+  actualizado_por integer,
+  fecha_actualizacion timestamp with time zone,
+  eliminado_por integer,
+  fecha_eliminacion timestamp with time zone,
+  CONSTRAINT lotes_pkey PRIMARY KEY (id_lote),
+  CONSTRAINT lotes_id_articulo_fkey FOREIGN KEY (id_articulo) REFERENCES public.articulos(id_articulo),
+  CONSTRAINT lotes_id_compra_fkey FOREIGN KEY (id_compra) REFERENCES public.compras(id_compra)
+);
+CREATE TABLE public.pagos_venta (
+  id_pago bigint NOT NULL DEFAULT nextval('pagos_venta_id_pago_seq'::regclass),
+  id_venta bigint NOT NULL,
+  forma_pago character varying NOT NULL CHECK (forma_pago::text = ANY (ARRAY['EFECTIVO'::character varying, 'TARJETA_DEBITO'::character varying, 'TARJETA_CREDITO'::character varying, 'TRANSFERENCIA'::character varying, 'NEQUI'::character varying, 'DAVIPLATA'::character varying, 'BRE_B'::character varying, 'OTROS'::character varying]::text[])),
+  valor numeric NOT NULL CHECK (valor > 0::numeric),
+  referencia character varying,
+  estado character varying NOT NULL DEFAULT 'CONFIRMADO'::character varying CHECK (estado::text = ANY (ARRAY['PENDIENTE'::character varying, 'CONFIRMADO'::character varying, 'ANULADO'::character varying]::text[])),
+  fecha_pago timestamp with time zone NOT NULL DEFAULT now(),
+  creado_por integer,
+  fecha_creacion timestamp with time zone NOT NULL DEFAULT now(),
+  id_turno bigint,
+  CONSTRAINT pagos_venta_pkey PRIMARY KEY (id_pago),
+  CONSTRAINT pagos_venta_id_venta_fkey FOREIGN KEY (id_venta) REFERENCES public.ventas(id_venta),
+  CONSTRAINT pagos_venta_id_turno_fkey FOREIGN KEY (id_turno) REFERENCES public.turnos_caja(id_turno)
+);
+CREATE TABLE public.mesas (
+  id_mesa bigint NOT NULL DEFAULT nextval('mesas_id_mesa_seq'::regclass),
+  nombre character varying NOT NULL,
+  capacidad smallint NOT NULL DEFAULT 4 CHECK (capacidad > 0),
+  estado character varying NOT NULL DEFAULT 'DISPONIBLE'::character varying CHECK (estado::text = ANY (ARRAY['DISPONIBLE'::character varying, 'OCUPADA'::character varying, 'RESERVADA'::character varying, 'INACTIVA'::character varying]::text[])),
+  activo boolean NOT NULL DEFAULT true,
+  creado_por integer,
+  fecha_creacion timestamp with time zone NOT NULL DEFAULT now(),
+  actualizado_por integer,
+  fecha_actualizacion timestamp with time zone,
+  eliminado_por integer,
+  fecha_eliminacion timestamp with time zone,
+  CONSTRAINT mesas_pkey PRIMARY KEY (id_mesa)
+);
+CREATE TABLE public.cajas (
+  id_caja bigint NOT NULL DEFAULT nextval('cajas_id_caja_seq'::regclass),
+  nombre character varying NOT NULL,
+  descripcion text,
+  activa boolean NOT NULL DEFAULT true,
+  creado_por integer,
+  fecha_creacion timestamp with time zone NOT NULL DEFAULT now(),
+  eliminado_por integer,
+  fecha_eliminacion timestamp with time zone,
+  CONSTRAINT cajas_pkey PRIMARY KEY (id_caja)
+);
+CREATE TABLE public.turnos_caja (
+  id_turno bigint NOT NULL DEFAULT nextval('turnos_caja_id_turno_seq'::regclass),
+  id_caja bigint NOT NULL,
+  id_usuario integer NOT NULL,
+  fecha_apertura timestamp with time zone NOT NULL DEFAULT now(),
+  saldo_inicial numeric NOT NULL DEFAULT 0,
+  fecha_cierre timestamp with time zone,
+  saldo_esperado numeric,
+  saldo_contado numeric,
+  diferencia numeric,
+  estado character varying NOT NULL DEFAULT 'ABIERTO'::character varying CHECK (estado::text = ANY (ARRAY['ABIERTO'::character varying, 'CERRADO'::character varying]::text[])),
+  observaciones text,
+  CONSTRAINT turnos_caja_pkey PRIMARY KEY (id_turno),
+  CONSTRAINT turnos_caja_id_caja_fkey FOREIGN KEY (id_caja) REFERENCES public.cajas(id_caja)
+);
+CREATE TABLE public.movimientos_caja (
+  id_movimiento_caja bigint NOT NULL DEFAULT nextval('movimientos_caja_id_movimiento_caja_seq'::regclass),
+  id_turno bigint NOT NULL,
+  id_venta bigint,
+  tipo character varying NOT NULL CHECK (tipo::text = ANY (ARRAY['INGRESO'::character varying, 'EGRESO'::character varying, 'RETIRO'::character varying]::text[])),
+  concepto character varying NOT NULL,
+  valor numeric NOT NULL CHECK (valor > 0::numeric),
+  forma_pago character varying NOT NULL,
+  fecha_movimiento timestamp with time zone NOT NULL DEFAULT now(),
+  creado_por integer NOT NULL,
+  fecha_creacion timestamp with time zone NOT NULL DEFAULT now(),
+  CONSTRAINT movimientos_caja_pkey PRIMARY KEY (id_movimiento_caja),
+  CONSTRAINT movimientos_caja_id_turno_fkey FOREIGN KEY (id_turno) REFERENCES public.turnos_caja(id_turno),
+  CONSTRAINT movimientos_caja_id_venta_fkey FOREIGN KEY (id_venta) REFERENCES public.ventas(id_venta)
+);
+CREATE TABLE public.movimientos_inventario (
+  id_movimiento bigint NOT NULL DEFAULT nextval('movimientos_inventario_id_movimiento_seq'::regclass),
+  id_articulo bigint,
+  id_producto bigint,
+  id_lote bigint,
+  tipo_movimiento character varying NOT NULL CHECK (tipo_movimiento::text = ANY (ARRAY['COMPRA'::character varying, 'VENTA'::character varying, 'PRODUCCION'::character varying, 'AJUSTE_ENTRADA'::character varying, 'AJUSTE_SALIDA'::character varying, 'MERMA'::character varying, 'DEVOLUCION'::character varying, 'CANCELACION'::character varying, 'TRASLADO_ENTRADA'::character varying, 'TRASLADO_SALIDA'::character varying]::text[])),
+  cantidad numeric NOT NULL CHECK (cantidad > 0::numeric),
+  costo_unitario numeric NOT NULL DEFAULT 0,
+  referencia_tipo character varying,
+  referencia_id bigint,
+  observacion text,
+  fecha_movimiento timestamp with time zone NOT NULL DEFAULT now(),
+  creado_por integer NOT NULL,
+  fecha_creacion timestamp with time zone NOT NULL DEFAULT now(),
+  CONSTRAINT movimientos_inventario_pkey PRIMARY KEY (id_movimiento),
+  CONSTRAINT movimientos_inventario_id_articulo_fkey FOREIGN KEY (id_articulo) REFERENCES public.articulos(id_articulo),
+  CONSTRAINT movimientos_inventario_id_producto_fkey FOREIGN KEY (id_producto) REFERENCES public.productos(id_producto),
+  CONSTRAINT movimientos_inventario_id_lote_fkey FOREIGN KEY (id_lote) REFERENCES public.lotes(id_lote)
+);

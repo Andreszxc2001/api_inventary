@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta content="width=device-width, initial-scale=1.0" name="viewport">
-  <title>Panel de control | API Inventario</title>
+  <title>Panel de control | Noventra</title>
 
   <link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon/favicon-32x32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/img/favicon/apple-icon-180x180.png">
@@ -33,123 +33,174 @@
 
     <div id="alertas"></div>
 
-    <!-- ================= Metricas del negocio ================= -->
-    <section class="section dashboard">
-      <div class="row">
-        <div class="col-xxl-3 col-md-6">
-          <div class="card stat-card">
-            <div class="card-body d-flex align-items-center gap-3">
-              <div class="stat-icon bg-primary"><i class="fa-solid fa-cash-register"></i></div>
-              <div>
-                <h6 class="stat-value">14</h6>
-                <p class="stat-label">Ventas Hoy</p>
+    <!-- ================= Filtros de periodo ================= -->
+    <section class="section">
+      <div class="card">
+        <div class="card-body py-3">
+          <div class="row g-2 align-items-end">
+            <div class="col-md-3">
+              <label class="form-label small text-muted mb-1" for="rango-tipo">Periodo</label>
+              <select id="rango-tipo" class="form-select form-select-sm">
+                <option value="hoy">Hoy</option>
+                <option value="ayer">Ayer</option>
+                <option value="7d">Últimos 7 días</option>
+                <option value="mes">Mes actual</option>
+                <option value="personalizado">Personalizado</option>
+              </select>
+            </div>
+            <div class="col-md-3 d-none" id="rango-personalizado">
+              <div class="row g-2">
+                <div class="col-6">
+                  <label class="form-label small text-muted mb-1" for="rango-desde">Desde</label>
+                  <input type="date" id="rango-desde" class="form-control form-control-sm">
+                </div>
+                <div class="col-6">
+                  <label class="form-label small text-muted mb-1" for="rango-hasta">Hasta</label>
+                  <input type="date" id="rango-hasta" class="form-control form-control-sm">
+                </div>
               </div>
+            </div>
+            <div class="col-md-2">
+              <label class="form-label small text-muted mb-1" for="rango-granularidad">Granularidad</label>
+              <select id="rango-granularidad" class="form-select form-select-sm">
+                <option value="dia">Por día</option>
+                <option value="hora">Por hora</option>
+              </select>
+            </div>
+            <div class="col-md-2">
+              <label class="form-label small text-muted mb-1" for="rango-estados">Estados</label>
+              <select id="rango-estados" class="form-select form-select-sm">
+                <option value="entregados">Entregados</option>
+                <option value="entregados-confirmados">Confirmados + entregados</option>
+              </select>
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+              <button id="rango-aplicar" type="button" class="btn btn-sm btn-primary flex-grow-1">
+                <i class="fa-solid fa-rotate-right me-1"></i> Aplicar
+              </button>
+              <a href="reportes/view_reportes.html" class="btn btn-sm btn-outline-primary">
+                <i class="fa-solid fa-table me-1"></i> Reportes
+              </a>
+            </div>
+            <div class="col-12">
+              <small class="text-muted">Rango aplicado: <span id="rango-etiqueta" class="fw-semibold"></span> (hora de Bogotá)</small>
             </div>
           </div>
         </div>
+      </div>
+    </section>
 
+    <!-- ================= KPIs ================= -->
+    <section class="section dashboard" id="kpis-contenedor">
+      <div id="kpis-estado"></div>
+      <div class="row">
         <div class="col-xxl-3 col-md-6">
           <div class="card stat-card">
             <div class="card-body d-flex align-items-center gap-3">
               <div class="stat-icon bg-success"><i class="fa-solid fa-dollar-sign"></i></div>
               <div>
-                <h6 class="stat-value">$ 348.500</h6>
-                <p class="stat-label">Ingresos Hoy</p>
+                <h6 class="stat-value" id="kpi-ingreso">—</h6>
+                <p class="stat-label">Ingresos <small id="kpi-ingreso-var"></small></p>
               </div>
             </div>
           </div>
         </div>
-
+        <div class="col-xxl-3 col-md-6">
+          <div class="card stat-card">
+            <div class="card-body d-flex align-items-center gap-3">
+              <div class="stat-icon bg-primary"><i class="fa-solid fa-cash-register"></i></div>
+              <div>
+                <h6 class="stat-value" id="kpi-pedidos">—</h6>
+                <p class="stat-label">Pedidos <small id="kpi-pedidos-var"></small></p>
+              </div>
+            </div>
+          </div>
+        </div>
         <div class="col-xxl-3 col-md-6">
           <div class="card stat-card">
             <div class="card-body d-flex align-items-center gap-3">
               <div class="stat-icon bg-warning"><i class="fa-solid fa-receipt"></i></div>
               <div>
-                <h6 class="stat-value">312</h6>
-                <p class="stat-label">Ventas del Mes</p>
+                <h6 class="stat-value" id="kpi-ticket">—</h6>
+                <p class="stat-label">Ticket promedio <small id="kpi-ticket-var"></small></p>
               </div>
             </div>
           </div>
         </div>
-
         <div class="col-xxl-3 col-md-6">
           <div class="card stat-card">
             <div class="card-body d-flex align-items-center gap-3">
-              <div class="stat-icon bg-info"><i class="fa-solid fa-box-open"></i></div>
+              <div class="stat-icon bg-info"><i class="fa-solid fa-chart-line"></i></div>
               <div>
-                <h6 class="stat-value">8</h6>
-                <p class="stat-label">Productos Activos</p>
+                <h6 class="stat-value" id="kpi-margen">—</h6>
+                <p class="stat-label">Margen bruto <small id="kpi-margen-var"></small></p>
               </div>
             </div>
           </div>
         </div>
-
         <div class="col-xxl-3 col-md-6">
           <div class="card stat-card">
             <div class="card-body d-flex align-items-center gap-3">
-              <div class="stat-icon bg-danger"><i class="fa-solid fa-triangle-exclamation"></i></div>
+              <div class="stat-icon bg-success"><i class="fa-solid fa-percent"></i></div>
               <div>
-                <h6 class="stat-value">2</h6>
-                <p class="stat-label">Productos con Stock Bajo</p>
+                <h6 class="stat-value" id="kpi-margen-porcentaje">—</h6>
+                <p class="stat-label">Margen %</p>
               </div>
             </div>
           </div>
         </div>
-
         <div class="col-xxl-3 col-md-6">
           <div class="card stat-card">
             <div class="card-body d-flex align-items-center gap-3">
-              <div class="stat-icon bg-secondary"><i class="fa-solid fa-truck"></i></div>
+              <div class="stat-icon bg-danger"><i class="fa-solid fa-ban"></i></div>
               <div>
-                <h6 class="stat-value">96</h6>
-                <p class="stat-label">Unidades Vendidas (Mes)</p>
+                <h6 class="stat-value" id="kpi-cancelaciones">—</h6>
+                <p class="stat-label">Cancelaciones</p>
               </div>
             </div>
           </div>
         </div>
-
-        <div class="col-xxl-3 col-md-6">
+        <div class="col-xxl-3 col-md-6" data-requiere-reportes>
           <div class="card stat-card">
             <div class="card-body d-flex align-items-center gap-3">
-              <div class="stat-icon bg-dark"><i class="fa-solid fa-users"></i></div>
+              <div class="stat-icon bg-secondary"><i class="fa-solid fa-boxes-stacked"></i></div>
               <div>
-                <h6 class="stat-value">128</h6>
-                <p class="stat-label">Clientes Atendidos</p>
+                <h6 class="stat-value" id="inv-valor-total">—</h6>
+                <p class="stat-label">Valor del inventario</p>
               </div>
             </div>
           </div>
         </div>
-
         <div class="col-xxl-3 col-md-6">
           <div class="card stat-card">
             <div class="card-body d-flex align-items-center gap-3">
-              <div class="stat-icon bg-primary"><i class="fa-solid fa-calculator"></i></div>
+              <div class="stat-icon bg-info"><i class="fa-solid fa-coins"></i></div>
               <div>
-                <h6 class="stat-value">$ 24.893</h6>
-                <p class="stat-label">Ticket Promedio</p>
+                <h6 class="stat-value" id="caja-efectivo">—</h6>
+                <p class="stat-label">Efectivo esperado</p>
               </div>
             </div>
           </div>
         </div>
       </div>
+    </section>
 
-      <!-- ================= Grafico de ventas ================= -->
+    <!-- ================= Grafico de ventas ================= -->
+    <section class="section">
       <div class="row">
         <div class="col-12 col-lg-7">
           <div class="card recent-sales">
             <div class="card-body">
               <div class="d-flex justify-content-between align-items-center mb-3">
-                <h5 class="text-primary mb-0">Ventas de la semana</h5>
-                <a href="ventas/list_venta.html" class="btn btn-sm btn-outline-primary">
-                  <i class="bi bi-cash-register me-1"></i> Gestionar ventas
+                <h5 class="text-primary mb-0">Ventas del periodo</h5>
+                <a href="reportes/view_reportes.html" class="btn btn-sm btn-outline-primary">
+                  <i class="bi bi-table me-1"></i> Ver reportes
                 </a>
               </div>
               <div id="chart-ventas" class="echart" style="height: 320px;"></div>
             </div>
           </div>
         </div>
-
-        <!-- ================= Productos mas vendidos ================= -->
         <div class="col-12 col-lg-5">
           <div class="card top-selling">
             <div class="card-body">
@@ -165,59 +216,21 @@
                     <tr>
                       <th>Producto</th>
                       <th class="text-center">Unid.</th>
-                      <th class="text-end d-none d-md-table-cell">Total</th>
+                      <th class="text-end">Ingreso</th>
+                      <th class="text-end d-none d-md-table-cell">Margen</th>
                     </tr>
                   </thead>
-                  <tbody>
-                    <tr>
-                      <td class="fs-6">
-                        <span class="fw-bold">Pollo Broaster Entero</span>
-                        <small class="d-block text-muted">Aves</small>
-                      </td>
-                      <td class="text-center fs-6">38</td>
-                      <td class="text-end d-none d-md-table-cell fw-semibold text-nowrap">$ 950.000</td>
-                    </tr>
-                    <tr>
-                      <td class="fs-6">
-                        <span class="fw-bold">Medio Pollo Broaster</span>
-                        <small class="d-block text-muted">Aves</small>
-                      </td>
-                      <td class="text-center fs-6">31</td>
-                      <td class="text-end d-none d-md-table-cell fw-semibold text-nowrap">$ 434.000</td>
-                    </tr>
-                    <tr>
-                      <td class="fs-6">
-                        <span class="fw-bold">Cuarto de Pollo</span>
-                        <small class="d-block text-muted">Aves</small>
-                      </td>
-                      <td class="text-center fs-6">24</td>
-                      <td class="text-end d-none d-md-table-cell fw-semibold text-nowrap">$ 192.000</td>
-                    </tr>
-                    <tr>
-                      <td class="fs-6">
-                        <span class="fw-bold">Gaseosa 400ml</span>
-                        <small class="d-block text-muted">Bebidas</small>
-                      </td>
-                      <td class="text-center fs-6">42</td>
-                      <td class="text-end d-none d-md-table-cell fw-semibold text-nowrap">$ 147.000</td>
-                    </tr>
-                    <tr>
-                      <td class="fs-6">
-                        <span class="fw-bold">Papas Fritas</span>
-                        <small class="d-block text-muted">Complementos</small>
-                      </td>
-                      <td class="text-center fs-6">29</td>
-                      <td class="text-end d-none d-md-table-cell fw-semibold text-nowrap">$ 145.000</td>
-                    </tr>
-                  </tbody>
+                  <tbody id="tb-productos"></tbody>
                 </table>
               </div>
             </div>
           </div>
         </div>
       </div>
+    </section>
 
-      <!-- ================= Ultimas ventas ================= -->
+    <!-- ================= Ultimas ventas ================= -->
+    <section class="section">
       <div class="row">
         <div class="col-12">
           <div class="card recent-sales">
@@ -228,7 +241,6 @@
                   <i class="bi bi-eye me-1"></i> Ver todas
                 </a>
               </div>
-
               <div class="table-responsive">
                 <table class="table table-hover align-middle">
                   <thead class="table-light">
@@ -241,68 +253,84 @@
                       <th class="text-center">Estado</th>
                     </tr>
                   </thead>
-                  <tbody>
+                  <tbody id="tb-ultimas"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= Estado del sistema ================= -->
+    <section class="section" id="estado-sistema">
+      <div class="row">
+        <div class="col-12 col-lg-5">
+          <div class="card h-100">
+            <div class="card-body">
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="text-primary mb-0">Estado del sistema</h5>
+                <span class="badge bg-success-subtle text-success">
+                  <i class="fa-solid fa-circle-check me-1"></i> En línea
+                </span>
+              </div>
+              <ul class="list-unstyled mb-0 small">
+                <li class="d-flex justify-content-between py-1"><span class="text-muted">API / Worker</span><strong id="sys-api">Operativa</strong></li>
+                <li class="d-flex justify-content-between py-1"><span class="text-muted">Sesión</span><strong id="sys-usuario">—</strong></li>
+                <li class="d-flex justify-content-between py-1"><span class="text-muted">Caja</span><strong id="sys-caja">—</strong></li>
+                <li class="d-flex justify-content-between py-1"><span class="text-muted">Inventario</span><strong id="sys-inventario">—</strong></li>
+                <li class="d-flex justify-content-between py-1"><span class="text-muted">Última actualización</span><strong id="sys-actualizado">—</strong></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div class="col-12 col-lg-7">
+          <div class="card h-100">
+            <div class="card-body">
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="text-primary mb-0">Alertas de inventario</h5>
+                <small class="text-muted">
+                  Stock bajo: <span id="inv-bajo-minimo">—</span> ·
+                  Lotes por vencer: <span id="inv-lotes-vencer">—</span> ·
+                  Mermas: <span id="inv-mermas">—</span>
+                </small>
+              </div>
+              <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                  <thead>
+                    <tr><th>Artículo</th><th class="text-end">Stock</th><th class="text-end">Mínimo</th></tr>
+                  </thead>
+                  <tbody id="tb-inventario"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="row">
+        <div class="col-12">
+          <div class="card">
+            <div class="card-body">
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="text-primary mb-0">Turnos de caja</h5>
+                <small class="text-muted">
+                  Diferencia: <span id="caja-diferencia">—</span> ·
+                  Turnos abiertos: <span id="caja-abiertos">—</span>
+                </small>
+              </div>
+              <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                  <thead>
                     <tr>
-                      <td class="fw-bold">#1006</td>
-                      <td class="text-muted small text-nowrap d-none d-md-table-cell">07/10/2026 11:42</td>
-                      <td>Consumidor final</td>
-                      <td class="d-none d-lg-table-cell text-break">Pollo Broaster Entero x2, Gaseosa 400ml x2</td>
-                      <td class="text-end fw-semibold text-nowrap">$ 57.000</td>
-                      <td class="text-center">
-                        <span class="badge bg-success">
-                          <i class="fas fa-circle-check me-1"></i> Completada
-                        </span>
-                      </td>
+                      <th>Turno</th><th>Cajero</th><th>Apertura</th>
+                      <th class="text-end">Esperado</th><th class="text-end">Contado</th>
+                      <th class="text-end">Diferencia</th><th>Estado</th>
                     </tr>
-                    <tr>
-                      <td class="fw-bold">#1005</td>
-                      <td class="text-muted small text-nowrap d-none d-md-table-cell">07/10/2026 11:15</td>
-                      <td>María Gómez</td>
-                      <td class="d-none d-lg-table-cell text-break">Medio Pollo Broaster x1, Papas Fritas x1</td>
-                      <td class="text-end fw-semibold text-nowrap">$ 19.000</td>
-                      <td class="text-center">
-                        <span class="badge bg-success">
-                          <i class="fas fa-circle-check me-1"></i> Completada
-                        </span>
-                      </td>
-                    </tr>
-                    <tr>
-                      <td class="fw-bold">#1004</td>
-                      <td class="text-muted small text-nowrap d-none d-md-table-cell">07/10/2026 10:48</td>
-                      <td>Carlos Ramírez</td>
-                      <td class="d-none d-lg-table-cell text-break">Cuarto de Pollo x2, Jugo Natural 500ml x2</td>
-                      <td class="text-end fw-semibold text-nowrap">$ 27.000</td>
-                      <td class="text-center">
-                        <span class="badge bg-warning text-dark">
-                          <i class="fas fa-clock me-1"></i> Pendiente
-                        </span>
-                      </td>
-                    </tr>
-                    <tr>
-                      <td class="fw-bold">#1003</td>
-                      <td class="text-muted small text-nowrap d-none d-md-table-cell">07/10/2026 10:05</td>
-                      <td>Luisa Fernández</td>
-                      <td class="d-none d-lg-table-cell text-break">Pollo Broaster Entero x1, Postre de Coco x1</td>
-                      <td class="text-end fw-semibold text-nowrap">$ 31.000</td>
-                      <td class="text-center">
-                        <span class="badge bg-success">
-                          <i class="fas fa-circle-check me-1"></i> Completada
-                        </span>
-                      </td>
-                    </tr>
-                    <tr>
-                      <td class="fw-bold">#1002</td>
-                      <td class="text-muted small text-nowrap d-none d-md-table-cell">07/10/2026 09:37</td>
-                      <td>Consumidor final</td>
-                      <td class="d-none d-lg-table-cell text-break">Papas Fritas x2, Gaseosa 400ml x2</td>
-                      <td class="text-end fw-semibold text-nowrap">$ 17.000</td>
-                      <td class="text-center">
-                        <span class="badge bg-danger">
-                          <i class="fas fa-circle-xmark me-1"></i> Anulada
-                        </span>
-                      </td>
-                    </tr>
-                  </tbody>
+                  </thead>
+                  <tbody id="tb-caja"></tbody>
                 </table>
               </div>
             </div>
@@ -320,33 +348,7 @@
   <script src="assets/js/api.js"></script>
   <script src="assets/js/layout.js"></script>
   <script src="assets/js/app.js"></script>
-  <script>
-    // Grafico de ventas de la semana (datos fijos, sin API)
-    (function () {
-      'use strict';
-      var caja = document.getElementById('chart-ventas');
-      if (!caja || !window.ApexCharts) return;
-
-      var grafico = new ApexCharts(caja, {
-        chart: {
-          type: 'bar',
-          height: 320,
-          toolbar: { show: false },
-          fontFamily: 'Open Sans, sans-serif'
-        },
-        series: [{ name: 'Ventas', data: [18, 22, 19, 27, 31, 38, 24] }],
-        plotOptions: {
-          bar: { borderRadius: 6, columnWidth: '45%' }
-        },
-        dataLabels: { enabled: true },
-        colors: ['#095def'],
-        xaxis: { categories: ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'] },
-        legend: { show: false }
-      });
-
-      grafico.render();
-    })();
-  </script>
+  <script src="assets/js/pages/dashboard.js"></script>
   <script>Layout.init();</script>
 </body>
 </html>

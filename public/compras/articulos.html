@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <title>Artículos | Noventra</title>
+
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/img/favicon/favicon-32x32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="../assets/img/favicon/apple-icon-180x180.png">
+  <link rel="manifest" href="../assets/img/favicon/manifest.json">
+  <script src="https://kit.fontawesome.com/3140323153.js" crossorigin="anonymous"></script>
+
+  <link href="../assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+  <link href="../assets/vendor/bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
+  <link href="../assets/vendor/boxicons/css/boxicons.min.css" rel="stylesheet">
+  <link href="../assets/css/app.css" rel="stylesheet">
+</head>
+
+<body data-pagina="compras" data-menu="principal" data-pagina-actual="compras-articulos">
+  <main id="main" class="main">
+    <div class="pagetitle">
+      <h1 class="fs-3 fs-md-2 fs-lg-1 mb-2"><i class="fa-solid fa-boxes-stacked"></i> Artículos</h1>
+      <nav>
+        <ol class="breadcrumb">
+          <li class="breadcrumb-item"><a href="../dashboard.html"><i class="fa-solid fa-house"></i> </a></li>
+          <li class="breadcrumb-item"><a href="view_compras.html">Compras</a></li>
+          <li class="breadcrumb-item active">Artículos</li>
+        </ol>
+      </nav>
+    </div>
+
+    <div id="alertas"></div>
+
+    <section class="section">
+      <div class="row">
+        <div class="col-xxl-3 col-md-6">
+          <div class="card stat-card">
+            <div class="card-body d-flex align-items-center gap-3">
+              <div class="stat-icon bg-primary"><i class="fas fa-boxes-stacked"></i></div>
+              <div>
+                <h6 class="stat-value" id="resumen-total">&mdash;</h6>
+                <p class="stat-label">Artículos</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="col-xxl-3 col-md-6">
+          <div class="card stat-card">
+            <div class="card-body d-flex align-items-center gap-3">
+              <div class="stat-icon bg-success"><i class="fas fa-circle-check"></i></div>
+              <div>
+                <h6 class="stat-value" id="resumen-activos">&mdash;</h6>
+                <p class="stat-label">Activos</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="col-xxl-3 col-md-6">
+          <div class="card stat-card">
+            <div class="card-body d-flex align-items-center gap-3">
+              <div class="stat-icon bg-warning"><i class="fas fa-triangle-exclamation"></i></div>
+              <div>
+                <h6 class="stat-value" id="resumen-bajos">&mdash;</h6>
+                <p class="stat-label">Stock bajo</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="col-xxl-3 col-md-6">
+          <div class="card stat-card">
+            <div class="card-body d-flex align-items-center gap-3">
+              <div class="stat-icon bg-danger"><i class="fas fa-circle-xmark"></i></div>
+              <div>
+                <h6 class="stat-value" id="resumen-agotados">&mdash;</h6>
+                <p class="stat-label">Agotados</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="card rounded-4 shadow-sm">
+        <div class="card-body">
+          <div class="row align-items-center mb-3">
+            <div class="col-12 col-md-6">
+              <h5 class="card-title mb-0">
+                <i class="fas fa-box-open text-primary me-2"></i> Listado de artículos
+                <small class="text-muted d-block d-sm-inline" id="contador"></small>
+              </h5>
+            </div>
+            <div class="col-12 col-md-6 mt-2 mt-md-0 d-flex flex-wrap gap-2 justify-content-md-end">
+              <a href="view_compras.html" class="btn btn-outline-secondary">
+                <i class="fas fa-arrow-left me-1"></i> Volver a compras
+              </a>
+              <button type="button" class="btn btn-success" id="btn-nuevo-articulo" data-permiso="create">
+                <i class="fas fa-plus me-1"></i> Nuevo artículo
+              </button>
+            </div>
+          </div>
+
+          <div class="row g-2 mb-3">
+            <div class="col-12 col-md-6">
+              <input type="search" class="form-control form-control-sm" id="input-buscar"
+                     placeholder="Buscar por nombre, SKU o código de barras...">
+            </div>
+            <div class="col-12 col-md-3">
+              <select class="form-select form-select-sm" id="filtro-estado">
+                <option value="">Todos</option>
+                <option value="activo">Activos</option>
+                <option value="inactivo">Inactivos</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="table table-striped table-hover align-middle">
+              <thead>
+                <tr>
+                  <th scope="col"><i class="fas fa-box-open"></i> Artículo</th>
+                  <th scope="col"><i class="fas fa-tag"></i> Categoría</th>
+                  <th scope="col"><i class="fas fa-ruler-combined"></i> Unidad</th>
+                  <th class="text-center" scope="col"><i class="fas fa-warehouse"></i> Stock</th>
+                  <th class="text-center d-none d-md-table-cell" scope="col"><i class="fas fa-layer-group"></i> Mínimo</th>
+                  <th class="d-none d-lg-table-cell text-end" scope="col"><i class="fas fa-dollar-sign"></i> Precio</th>
+                  <th scope="col"><i class="fas fa-toggle-on"></i> Estado</th>
+                  <th class="text-center" scope="col"><i class="fas fa-tools"></i> Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-articulos">
+                <tr><td colspan="8" class="table-state"><span class="spinner-border spinner-border-sm"></span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal fade" id="modal-articulo" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+      <div class="modal-content rounded-4">
+        <div class="modal-header bg-success text-white">
+          <h5 class="modal-title" id="titulo-modal"><i class="fas fa-box-open me-2"></i> Nuevo artículo</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <form id="form-articulo" class="needs-validation" novalidate>
+          <div class="modal-body">
+            <input type="hidden" id="art-id" name="id_articulo">
+            <div class="row g-3">
+              <div class="col-12 col-md-8">
+                <label for="art-nombre" class="form-label">Nombre <span class="text-danger">*</span></label>
+                <input type="text" class="form-control" id="art-nombre" name="nombre_articulo" required maxlength="255">
+                <div class="invalid-feedback">Ingresa el nombre del artículo.</div>
+              </div>
+              <div class="col-12 col-md-4">
+                <label for="art-unidad" class="form-label">Unidad <span class="text-danger">*</span></label>
+                <select class="form-select" id="art-unidad" name="id_unidad" required>
+                  <option value="">Seleccione una unidad</option>
+                </select>
+                <input type="hidden" id="art-unidad-texto" name="unidad">
+                <div class="invalid-feedback">Selecciona la unidad del artículo.</div>
+              </div>
+              <div class="col-12 col-md-4">
+                <label for="art-sku" class="form-label">SKU</label>
+                <div class="input-group">
+                  <input type="text" class="form-control" id="art-sku" name="sku" maxlength="100">
+                  <span class="input-group-text"><input class="form-check-input mt-0" type="checkbox" id="sku-na" aria-label="SKU no aplica"> N/A</span>
+                </div>
+              </div>
+              <div class="col-12 col-md-4">
+                <label for="art-codigo" class="form-label">Código de barras</label>
+                <div class="input-group">
+                  <input type="text" class="form-control" id="art-codigo" name="codigo_barras" maxlength="100">
+                  <span class="input-group-text"><input class="form-check-input mt-0" type="checkbox" id="codigo-na" aria-label="Código de barras no aplica"> N/A</span>
+                </div>
+              </div>
+              <div class="col-12 col-md-4" id="grupo-categoria">
+                <label for="art-categoria" class="form-label">Categoría <small class="text-muted">(opcional)</small></label>
+                <select class="form-select" id="art-categoria" name="id_categoria">
+                  <option value="">Sin categoría</option>
+                </select>
+                <input type="hidden" id="art-categoria-fijo" value="">
+              </div>
+              <div class="col-6 col-md-3">
+                <label for="art-precio" class="form-label">Precio</label>
+                <input type="number" class="form-control" id="art-precio" name="precio_articulo" min="0" step="0.01" value="0">
+              </div>
+              <div class="col-6 col-md-3 d-none" id="grupo-stock">
+                <label for="art-stock" class="form-label">Cantidad (stock)</label>
+                <input type="number" class="form-control" id="art-stock" min="0" step="0.01" value="0">
+                <small class="text-muted">Se registra como movimiento de inventario.</small>
+              </div>
+              <div class="col-6 col-md-3">
+                <label for="art-minimo" class="form-label">Stock mínimo</label>
+                <input type="number" class="form-control" id="art-minimo" name="stock_minimo" min="0" step="0.01" value="0">
+              </div>
+              <div class="col-6 col-md-3">
+                <label for="art-activo" class="form-label">Activo</label>
+                <select class="form-select" id="art-activo" name="activo">
+                  <option value="true" selected>Sí</option>
+                  <option value="false">No</option>
+                </select>
+              </div>
+              <div class="col-12 col-md-6">
+                <div class="form-check">
+                  <input class="form-check-input" type="checkbox" id="art-vencimiento" name="controla_vencimiento">
+                  <label class="form-check-label" for="art-vencimiento">Controla vencimiento</label>
+                </div>
+              </div>
+              <div class="col-12 col-md-6">
+                <div class="form-check">
+                  <input class="form-check-input" type="checkbox" id="art-negativo" name="permite_stock_negativo">
+                  <label class="form-check-label" for="art-negativo">Permite stock negativo</label>
+                </div>
+              </div>
+              <div class="col-12">
+                <label for="art-descripcion" class="form-label">Descripción</label>
+                <textarea class="form-control" id="art-descripcion" name="descripcion" rows="2" maxlength="500"></textarea>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary flex-fill" data-bs-dismiss="modal">
+              <i class="fas fa-times me-1"></i> Cancelar
+            </button>
+            <button type="submit" class="btn btn-success flex-fill" id="btn-guardar">
+              <i class="fas fa-save me-1"></i> Guardar
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal fade" id="modal-eliminar" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+      <div class="modal-content rounded-4">
+        <div class="modal-header bg-danger text-white">
+          <h5 class="modal-title"><i class="fas fa-trash me-2"></i> Eliminar artículo</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <form id="form-eliminar">
+          <div class="modal-body">
+            <input type="hidden" id="eliminar-id" name="id_articulo">
+            <p class="mb-0 text-center">¿Eliminar <strong id="eliminar-nombre"></strong>? Se marcará como eliminado, no se borrará de la base.</p>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary flex-fill" data-bs-dismiss="modal">Volver</button>
+            <button type="submit" class="btn btn-danger flex-fill">
+              <i class="fas fa-trash me-1"></i> Eliminar
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script src="../assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="../assets/js/config.js"></script>
+  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/layout.js"></script>
+  <script src="../assets/js/app.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      const esc = UI.esc;
+      const nf = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 2 });
+      let articulos = [];
+      let categorias = [];
+      let unidades = [];
+      let stockOriginal = 0;
+
+      function $(id) { return document.getElementById(id); }
+
+      function numero(valor) { return Number(valor) || 0; }
+
+      function pesos(valor) { return '$ ' + nf.format(numero(valor)); }
+
+      function puede(accion) {
+        if (!window.Layout || typeof Layout.tienePermiso !== 'function') return true;
+        return Layout.tienePermiso('inventario', accion);
+      }
+
+      function aviso(tipo, mensaje, detalle) {
+        const caja = $('alertas');
+        if (caja) {
+          caja.insertAdjacentHTML(
+            'afterbegin',
+            '<div class="alert alert-' + esc(tipo) + ' alert-dismissible fade show py-2 px-3 small mt-2" role="alert">'
+            + '<i class="fas ' + (UI.iconos[tipo] || UI.iconos.info) + ' me-2"></i>'
+            + esc(mensaje)
+            + (detalle ? '<div class="small mt-1">' + esc(detalle) + '</div>' : '')
+            + '<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>'
+            + '</div>'
+          );
+        }
+        UI.alerta(tipo, mensaje, detalle || null);
+      }
+
+      function abrirModal(id) {
+        const elemento = $(id);
+        if (elemento && window.bootstrap) bootstrap.Modal.getOrCreateInstance(elemento).show();
+      }
+
+      function cerrarModal(id) {
+        const elemento = $(id);
+        if (elemento && window.bootstrap) bootstrap.Modal.getOrCreateInstance(elemento).hide();
+      }
+
+      function activo(articulo) { return articulo.activo !== false; }
+
+      function nombreCategoria(articulo) {
+        if (articulo.categorias && articulo.categorias.nombre) return articulo.categorias.nombre;
+        const categoria = categorias.find(function (c) { return String(c.id_categoria) === String(articulo.id_categoria); });
+        return categoria ? categoria.nombre : 'Sin categoría';
+      }
+
+      function nombreUnidad(articulo) {
+        if (articulo.unidades_medida) {
+          return articulo.unidades_medida.abreviatura || articulo.unidades_medida.nombre;
+        }
+        return articulo.unidad || '—';
+      }
+
+      function badgeEstado(valor) {
+        return valor
+          ? '<span class="badge bg-success"><i class="fas fa-circle-check me-1"></i> Activo</span>'
+          : '<span class="badge bg-secondary"><i class="fas fa-circle-xmark me-1"></i> Inactivo</span>';
+      }
+
+      function badgeStock(articulo) {
+        const stock = numero(articulo.stock_actual);
+        const minimo = numero(articulo.stock_minimo);
+
+        if (stock <= 0) return '<span class="badge bg-danger">Agotado</span>';
+        if (minimo > 0 && stock <= minimo) return '<span class="badge bg-warning text-dark">Stock bajo</span>';
+        return '<span class="badge bg-success">OK</span>';
+      }
+
+      function filaArticulo(articulo) {
+        const id = esc(articulo.id_articulo);
+
+        return '<tr data-id="' + id + '" data-estado="' + (activo(articulo) ? 'activo' : 'inactivo') + '">'
+          + '<td class="fw-semibold">' + esc(articulo.nombre_articulo)
+          + (articulo.sku ? '<small class="d-block text-muted">SKU: ' + esc(articulo.sku) + '</small>' : '')
+          + (articulo.codigo_barras ? '<small class="d-block text-muted">Cód.: ' + esc(articulo.codigo_barras) + '</small>' : '')
+          + '</td>'
+          + '<td>' + esc(nombreCategoria(articulo)) + '</td>'
+          + '<td>' + esc(nombreUnidad(articulo)) + '</td>'
+          + '<td class="text-center"><span class="fw-semibold">' + numero(articulo.stock_actual) + '</span><small class="d-block">' + badgeStock(articulo) + '</small></td>'
+          + '<td class="text-center d-none d-md-table-cell">' + numero(articulo.stock_minimo) + '</td>'
+          + '<td class="d-none d-lg-table-cell text-end text-nowrap">'
+          + pesos(articulo.precio_articulo) + '</td>'
+          + '<td>' + badgeEstado(activo(articulo)) + '</td>'
+          + '<td class="text-center table-actions-nowrap"><div class="btn-group btn-group-sm" role="group">'
+          + '<button type="button" class="btn btn-outline-primary" title="Editar" data-accion="editar" data-id="' + id + '" data-permiso="update">'
+          + '<i class="fas fa-edit"></i></button>'
+          + '<button type="button" class="btn btn-outline-danger" title="Eliminar" data-accion="eliminar" data-id="' + id + '" data-permiso="delete">'
+          + '<i class="fas fa-trash"></i></button>'
+          + '</div></td></tr>';
+      }
+
+      function aplicarPermisos() {
+        Array.prototype.forEach.call(document.querySelectorAll('[data-permiso]'), function (elemento) {
+          const permitido = puede(elemento.dataset.permiso);
+          elemento.classList.toggle('d-none', !permitido);
+          elemento.disabled = !permitido;
+        });
+      }
+
+      function aplicarFiltro() {
+        const cuerpo = $('tbody-articulos');
+        const input = $('input-buscar');
+        const estado = $('filtro-estado');
+        if (!cuerpo) return;
+
+        const termino = input ? input.value.trim().toLowerCase() : '';
+        const valorEstado = estado ? estado.value : '';
+
+        Array.prototype.forEach.call(cuerpo.rows, function (fila) {
+          const coincideEstado = !valorEstado || fila.dataset.estado === valorEstado;
+          const coincideTexto = !termino || fila.textContent.toLowerCase().indexOf(termino) >= 0;
+          fila.classList.toggle('d-none', !(coincideEstado && coincideTexto));
+        });
+      }
+
+      function render() {
+        const cuerpo = $('tbody-articulos');
+        if (!cuerpo) return;
+
+        const contador = $('contador');
+        if (contador) contador.textContent = '(' + articulos.length + ' registro' + (articulos.length === 1 ? '' : 's') + ')';
+
+        const activos = articulos.filter(activo);
+        const agotados = articulos.filter(function (a) { return numero(a.stock_actual) <= 0; });
+        const bajos = articulos.filter(function (a) {
+          const stock = numero(a.stock_actual);
+          const minimo = numero(a.stock_minimo);
+          return stock > 0 && minimo > 0 && stock <= minimo;
+        });
+        $('resumen-total').textContent = articulos.length;
+        $('resumen-activos').textContent = activos.length;
+        $('resumen-bajos').textContent = bajos.length;
+        $('resumen-agotados').textContent = agotados.length;
+
+        cuerpo.innerHTML = articulos.length
+          ? articulos.map(filaArticulo).join('')
+          : UI.estadoTabla('Sin artículos registrados', 'Crea el primer artículo con el botón Nuevo artículo.', 'fa-solid fa-box-open');
+
+        aplicarPermisos();
+        aplicarFiltro();
+      }
+
+      async function cargar() {
+        const cuerpo = $('tbody-articulos');
+        if (cuerpo) cuerpo.innerHTML = UI.estadoTabla('Cargando artículos', '', 'fa-solid fa-spinner fa-spin');
+
+        try {
+          const respuesta = await API.get('/api/articulos');
+          articulos = Array.isArray(respuesta.data)
+            ? respuesta.data.filter(function (a) { return !a.fecha_eliminacion; })
+            : [];
+          render();
+        } catch (error) {
+          articulos = [];
+          aviso('danger', 'No se pudieron cargar los artículos', error.message);
+          if (cuerpo) cuerpo.innerHTML = UI.estadoTabla('No se pudo cargar', error.message, 'fa-solid fa-triangle-exclamation');
+        }
+      }
+
+      async function cargarCategorias() {
+        try {
+          const respuesta = await API.get('/api/categorias');
+          categorias = Array.isArray(respuesta.data) ? respuesta.data.filter(function (c) {
+            return c.estado !== false && !c.fecha_eliminacion
+              && (!c.tipo || ['ARTICULO', 'AMBOS'].indexOf(c.tipo) >= 0);
+          }) : [];
+
+          const select = $('art-categoria');
+          const grupo = $('grupo-categoria');
+          if (select) {
+            select.innerHTML = '<option value="">Sin categoría</option>' + categorias.map(function (c) {
+              return '<option value="' + esc(c.id_categoria) + '">' + esc(c.nombre || c.nombre_categoria) + '</option>';
+            }).join('');
+          }
+          if (grupo) grupo.classList.toggle('d-none', categorias.length === 0);
+        } catch (error) {
+          const grupo = $('grupo-categoria');
+          if (grupo) grupo.classList.add('d-none');
+        }
+      }
+
+      async function cargarUnidades() {
+        const select = $('art-unidad');
+        if (!select) return;
+
+        try {
+          const respuesta = await API.get('/api/unidades');
+          unidades = Array.isArray(respuesta.data)
+            ? respuesta.data.filter(function (u) { return u.estado !== false && !u.fecha_eliminacion; })
+            : [];
+
+          select.innerHTML = '<option value="">Seleccione una unidad</option>' + unidades.map(function (u) {
+            const texto = u.abreviatura || u.nombre;
+            return '<option value="' + esc(u.id_unidad) + '" data-texto="' + esc(texto) + '">'
+              + esc(u.nombre) + ' (' + esc(texto) + ')</option>';
+          }).join('');
+
+          if (!unidades.length) aviso('warning', 'No hay unidades de medida registradas', 'Ejecuta la migración 018_unidades_medida_seed.sql.');
+        } catch (error) {
+          aviso('warning', 'No se pudieron cargar las unidades de medida', error.message);
+        }
+      }
+
+      function sincronizarUnidad() {
+        const select = $('art-unidad');
+        const oculto = $('art-unidad-texto');
+        if (!select || !oculto) return;
+
+        const opcion = select.options[select.selectedIndex];
+        oculto.value = opcion && opcion.dataset.texto ? opcion.dataset.texto : '';
+      }
+
+      function conectarNa(inputId, checkId) {
+        const input = $(inputId);
+        const check = $(checkId);
+        if (!input || !check) return;
+
+        input.addEventListener('input', function () {
+          if (check.checked) {
+            check.checked = false;
+            input.readOnly = false;
+          }
+        });
+
+        check.addEventListener('change', function () {
+          if (check.checked) {
+            input.dataset.valor = input.value;
+            input.value = 'N/A';
+            input.readOnly = true;
+          } else {
+            input.value = input.dataset.valor || '';
+            input.readOnly = false;
+          }
+        });
+      }
+
+      function aplicarNa(inputId, checkId, valor) {
+        const input = $(inputId);
+        const check = $(checkId);
+        if (!input || !check) return;
+
+        const texto = String(valor || '').trim();
+        const na = !texto || texto.toUpperCase() === 'N/A';
+        check.checked = na;
+        input.readOnly = na;
+        input.dataset.valor = na ? '' : texto;
+        input.value = na ? 'N/A' : texto;
+      }
+
+      function valorNa(inputId, checkId) {
+        const input = $(inputId);
+        const check = $(checkId);
+        if (check && check.checked) return null;
+        const texto = input ? input.value.trim() : '';
+        return texto && texto.toUpperCase() !== 'N/A' ? texto : null;
+      }
+
+      function seleccionarUnidad(articulo) {
+        const select = $('art-unidad');
+        if (!select) return;
+
+        Array.prototype.forEach.call(select.querySelectorAll('.unidad-legacy'), function (opcion) { opcion.remove(); });
+
+        const texto = nombreUnidad(articulo);
+        const id = articulo.id_unidad ? String(articulo.id_unidad) : '';
+        let opcion = Array.prototype.find.call(select.options, function (o) { return id && o.value === id; });
+
+        if (!opcion && texto !== '—') {
+          opcion = Array.prototype.find.call(select.options, function (o) {
+            return o.dataset.texto && o.dataset.texto.toLowerCase() === texto.toLowerCase();
+          });
+        }
+
+        if (!opcion && texto !== '—') {
+          opcion = document.createElement('option');
+          opcion.value = '0';
+          opcion.className = 'unidad-legacy';
+          opcion.textContent = 'Personalizada: ' + texto;
+          opcion.dataset.texto = texto;
+          select.insertBefore(opcion, select.options[1] || null);
+        }
+
+        select.value = opcion ? opcion.value : '';
+        sincronizarUnidad();
+      }
+
+      function abrirNuevo() {
+        const form = $('form-articulo');
+        if (!form) return;
+        form.reset();
+        form.classList.remove('was-validated');
+        Array.prototype.forEach.call($('art-unidad').querySelectorAll('.unidad-legacy'), function (opcion) { opcion.remove(); });
+        sincronizarUnidad();
+        aplicarNa('art-sku', 'sku-na', '');
+        aplicarNa('art-codigo', 'codigo-na', '');
+        $('art-categoria-fijo').value = '';
+        $('art-id').value = '';
+        $('art-stock').value = 0;
+        stockOriginal = 0;
+        $('grupo-stock').classList.remove('d-none');
+        $('art-activo').value = 'true';
+        $('titulo-modal').innerHTML = '<i class="fas fa-box-open me-2"></i> Nuevo artículo';
+        abrirModal('modal-articulo');
+      }
+
+      function abrirEditar(id) {
+        const articulo = articulos.find(function (a) { return String(a.id_articulo) === String(id); });
+        if (!articulo) return;
+
+        const form = $('form-articulo');
+        form.reset();
+        form.classList.remove('was-validated');
+        $('art-id').value = articulo.id_articulo;
+        $('art-nombre').value = articulo.nombre_articulo || '';
+        seleccionarUnidad(articulo);
+        aplicarNa('art-sku', 'sku-na', articulo.sku);
+        aplicarNa('art-codigo', 'codigo-na', articulo.codigo_barras);
+        $('art-categoria').value = articulo.id_categoria || '';
+        $('art-categoria-fijo').value = articulo.id_categoria || '';
+        stockOriginal = numero(articulo.stock_actual);
+        $('art-stock').value = stockOriginal;
+        $('grupo-stock').classList.remove('d-none');
+        $('art-precio').value = numero(articulo.precio_articulo);
+        $('art-minimo').value = numero(articulo.stock_minimo);
+        $('art-activo').value = activo(articulo) ? 'true' : 'false';
+        $('art-vencimiento').checked = articulo.controla_vencimiento === true;
+        $('art-negativo').checked = articulo.permite_stock_negativo === true;
+        $('art-descripcion').value = articulo.descripcion || '';
+        $('titulo-modal').innerHTML = '<i class="fas fa-edit me-2"></i> Editar artículo';
+        abrirModal('modal-articulo');
+      }
+
+      async function guardar(evento) {
+        evento.preventDefault();
+
+        const form = $('form-articulo');
+        if (!form.checkValidity()) {
+          form.classList.add('was-validated');
+          return;
+        }
+
+        const id = $('art-id').value;
+        const datos = {
+          action: id ? 'editar' : 'crear',
+          nombre_articulo: $('art-nombre').value.trim(),
+          unidad: $('art-unidad-texto').value.trim(),
+          sku: valorNa('art-sku', 'sku-na'),
+          id_unidad: $('art-unidad').value && $('art-unidad').value !== '0' ? $('art-unidad').value : null,
+          codigo_barras: valorNa('art-codigo', 'codigo-na'),
+          id_categoria: $('art-categoria-fijo').value || $('art-categoria').value || null,
+          precio_articulo: numero($('art-precio').value),
+          stock_minimo: numero($('art-minimo').value),
+          descripcion: $('art-descripcion').value.trim() || null,
+          controla_vencimiento: $('art-vencimiento').checked,
+          permite_stock_negativo: $('art-negativo').checked,
+          activo: $('art-activo').value === 'true'
+        };
+
+        if (id) datos.id_articulo = id;
+
+        const boton = $('btn-guardar');
+        const htmlOriginal = boton.innerHTML;
+        boton.disabled = true;
+        boton.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Guardando...';
+
+        try {
+          const respuesta = await API.post('/api/articulos', datos);
+
+          const cantidadStock = numero($('art-stock').value);
+          const idFinal = id || (respuesta.data && respuesta.data.id_articulo);
+          const diferencia = id
+            ? Math.round((cantidadStock - stockOriginal) * 100000000) / 100000000
+            : cantidadStock;
+
+          if (idFinal && diferencia !== 0) {
+            try {
+              await API.post('/api/articulos', {
+                action: 'ajustar_stock',
+                id_articulo: idFinal,
+                cantidad: Math.abs(diferencia),
+                tipo_movimiento: diferencia > 0 ? 'AJUSTE_ENTRADA' : 'AJUSTE_SALIDA',
+                observacion: id ? 'Ajuste desde edición de artículo' : 'Stock inicial del artículo'
+              });
+            } catch (errorAjuste) {
+              aviso('warning', 'Artículo guardado, pero no se pudo ajustar el stock', errorAjuste.message);
+            }
+          }
+
+          aviso('success', respuesta.message || 'Artículo guardado correctamente');
+          cerrarModal('modal-articulo');
+          await cargar();
+        } catch (error) {
+          aviso('danger', 'No se pudo guardar el artículo', error.message);
+        } finally {
+          boton.disabled = false;
+          boton.innerHTML = htmlOriginal;
+        }
+      }
+
+      function abrirEliminar(id) {
+        const articulo = articulos.find(function (a) { return String(a.id_articulo) === String(id); });
+        if (!articulo) return;
+        $('eliminar-id').value = articulo.id_articulo;
+        $('eliminar-nombre').textContent = articulo.nombre_articulo;
+        abrirModal('modal-eliminar');
+      }
+
+      async function eliminar(evento) {
+        evento.preventDefault();
+
+        const id = $('eliminar-id').value;
+        if (!id) return;
+
+        const boton = $('form-eliminar').querySelector('button[type="submit"]');
+        const htmlOriginal = boton.innerHTML;
+        boton.disabled = true;
+
+        try {
+          const respuesta = await API.post('/api/articulos', { action: 'eliminar', id_articulo: id });
+          aviso('success', respuesta.message || 'Artículo eliminado correctamente');
+          cerrarModal('modal-eliminar');
+          await cargar();
+        } catch (error) {
+          aviso('danger', 'No se pudo eliminar el artículo', error.message);
+        } finally {
+          boton.disabled = false;
+          boton.innerHTML = htmlOriginal;
+        }
+      }
+
+      Layout.ready.then(function () {
+        const cuerpo = $('tbody-articulos');
+        if (!cuerpo) return;
+
+        $('form-articulo').addEventListener('submit', guardar);
+        $('form-eliminar').addEventListener('submit', eliminar);
+        $('btn-nuevo-articulo').addEventListener('click', abrirNuevo);
+        $('input-buscar').addEventListener('input', aplicarFiltro);
+        $('filtro-estado').addEventListener('change', aplicarFiltro);
+        $('art-unidad').addEventListener('change', sincronizarUnidad);
+        conectarNa('art-sku', 'sku-na');
+        conectarNa('art-codigo', 'codigo-na');
+
+        cuerpo.addEventListener('click', function (evento) {
+          const boton = evento.target.closest('button[data-accion]');
+          if (!boton) return;
+
+          if (boton.dataset.accion === 'editar') abrirEditar(boton.dataset.id);
+          if (boton.dataset.accion === 'eliminar') abrirEliminar(boton.dataset.id);
+        });
+
+        cargarCategorias();
+        cargarUnidades();
+        cargar();
+      });
+    })();
+  </script>
+  <script>Layout.init();</script>
+</body>
+</html>

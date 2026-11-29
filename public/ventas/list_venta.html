@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta content="width=device-width, initial-scale=1.0" name="viewport">
-  <title>Ventas | API Inventario</title>
+  <title>Ventas | Noventra</title>
 
   <link rel="icon" type="image/png" sizes="32x32" href="../assets/img/favicon/favicon-32x32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="../assets/img/favicon/apple-icon-180x180.png">
@@ -13,759 +13,179 @@
   <link href="../assets/vendor/bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
   <link href="../assets/vendor/boxicons/css/boxicons.min.css" rel="stylesheet">
   <link href="../assets/css/app.css" rel="stylesheet">
-
-  <style>
-    @media print {
-      body * { visibility: hidden; }
-      #modal-factura, #modal-factura * { visibility: visible; }
-      #modal-factura {
-        position: absolute;
-        inset: 0;
-        width: 100%;
-        background: #fff !important;
-        overflow: visible !important;
-      }
-      #modal-factura .modal-dialog {
-        max-width: 100%;
-        margin: 0;
-        height: auto !important;
-      }
-      #modal-factura .modal-content {
-        border: 0;
-        box-shadow: none;
-        max-height: none !important;
-      }
-      #modal-factura .modal-header,
-      #modal-factura .modal-footer { display: none; }
-      #modal-factura .modal-body {
-        padding: 0;
-        background: #fff !important;
-        overflow: visible !important;
-        max-height: none !important;
-      }
-      #factura-imprimible { border: 0 !important; padding: 0 !important; }
-      .modal-backdrop { display: none !important; }
-    }
-  </style>
 </head>
 
-<body data-pagina="ventas" data-menu="principal" data-pagina-actual="ventas">
+<body class="ventas-page" data-pagina="ventas" data-menu="principal" data-pagina-actual="ventas">
   <main id="main" class="main">
-
     <div class="pagetitle">
-      <h1 class="fs-3 fs-md-2 fs-lg-1 mb-2">
-        <i class="fa-solid fa-cash-register"></i> Ventas
-      </h1>
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+        <div>
+          <span class="ventas-eyebrow">Noventra · Ventas</span>
+          <h1 class="fs-3 fs-md-2 fs-lg-1 mb-0 ventas-titulo">
+            <span class="ventas-titulo-icono"><i class="fa-solid fa-cash-register"></i></span>
+            Gestión de ventas
+          </h1>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+          <a href="pos.html" class="btn btn-light border btn-lg">
+            <i class="fa-solid fa-store me-2"></i> Abrir POS
+          </a>
+          <a href="crear_venta.html" class="btn btn-primary btn-lg px-4" data-permiso="create">
+            <i class="fa-solid fa-plus me-2"></i> Nueva venta
+          </a>
+        </div>
+      </div>
       <nav>
         <ol class="breadcrumb">
           <li class="breadcrumb-item"><a href="../dashboard.html"><i class="fa-solid fa-house"></i></a></li>
-          <li class="breadcrumb-item active"><span><i class="fa-solid fa-cash-register"></i> Ventas</span></li>
+          <li class="breadcrumb-item active">Ventas</li>
         </ol>
       </nav>
     </div>
 
     <div id="alertas"></div>
 
-    <!-- ================= Metricas de ventas ================= -->
     <section class="section">
       <div class="row">
         <div class="col-xxl-3 col-md-6">
           <div class="card stat-card">
             <div class="card-body d-flex align-items-center gap-3">
-              <div class="stat-icon bg-primary"><i class="fas fa-receipt"></i></div>
-              <div>
-                <h6 class="stat-value" id="m-ventas-hoy">14</h6>
-                <p class="stat-label">Ventas Hoy</p>
-              </div>
+              <div class="stat-icon bg-primary"><i class="fa-solid fa-receipt"></i></div>
+              <div><h6 class="stat-value" id="m-ventas-hoy">—</h6><p class="stat-label">Ventas hoy</p></div>
             </div>
           </div>
         </div>
-
         <div class="col-xxl-3 col-md-6">
           <div class="card stat-card">
             <div class="card-body d-flex align-items-center gap-3">
-              <div class="stat-icon bg-success"><i class="fas fa-dollar-sign"></i></div>
-              <div>
-                <h6 class="stat-value" id="m-ingresos-hoy">$ 348.500</h6>
-                <p class="stat-label">Ingresos Hoy</p>
-              </div>
+              <div class="stat-icon bg-success"><i class="fa-solid fa-dollar-sign"></i></div>
+              <div><h6 class="stat-value" id="m-ingresos-hoy">—</h6><p class="stat-label">Ingresos hoy</p></div>
             </div>
           </div>
         </div>
-
         <div class="col-xxl-3 col-md-6">
           <div class="card stat-card">
             <div class="card-body d-flex align-items-center gap-3">
-              <div class="stat-icon bg-warning"><i class="fas fa-calculator"></i></div>
-              <div>
-                <h6 class="stat-value" id="m-ticket">$ 24.893</h6>
-                <p class="stat-label">Ticket Promedio</p>
-              </div>
+              <div class="stat-icon bg-warning"><i class="fa-solid fa-calculator"></i></div>
+              <div><h6 class="stat-value" id="m-ticket">—</h6><p class="stat-label">Ticket promedio</p></div>
             </div>
           </div>
         </div>
-
         <div class="col-xxl-3 col-md-6">
           <div class="card stat-card">
             <div class="card-body d-flex align-items-center gap-3">
-              <div class="stat-icon bg-info"><i class="fas fa-calendar-check"></i></div>
-              <div>
-                <h6 class="stat-value" id="m-ventas-mes">312</h6>
-                <p class="stat-label">Ventas del Mes</p>
-              </div>
+              <div class="stat-icon bg-info"><i class="fa-solid fa-calendar-check"></i></div>
+              <div><h6 class="stat-value" id="m-ventas-mes">—</h6><p class="stat-label">Ventas del mes</p></div>
             </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- ================= Nueva venta ================= -->
-    <div class="card rounded-4 mb-4">
-      <div class="card-body">
-        <h5 class="card-title mb-4"><i class="fa-solid fa-cart-plus"></i> Nueva Venta</h5>
-
-        <form id="form-venta" class="needs-validation" novalidate>
-
-          <h6 class="text-uppercase text-muted small fw-bold mb-3">
-            <i class="fa-solid fa-user me-1"></i> Datos del cliente
-          </h6>
-          <div class="row mb-4 g-3">
-            <div class="col-12 col-md-6 col-xl-4">
-              <label for="cliente" class="form-label">
-                <i class="fa-solid fa-user"></i> Cliente
-              </label>
-              <input type="text" class="form-control" id="cliente" name="cliente" list="lista-clientes"
-                     placeholder="Consumidor final" value="Consumidor final" required>
-              <datalist id="lista-clientes">
-                <option value="Consumidor final"></option>
-                <option value="María Gómez"></option>
-                <option value="Carlos Ramírez"></option>
-                <option value="Luisa Fernández"></option>
-                <option value="Pedro Ortiz"></option>
-              </datalist>
-              <div class="invalid-feedback">Por favor ingrese el cliente</div>
-            </div>
-
-            <div class="col-6 col-md-3 col-xl-2">
-              <label for="documento" class="form-label">
-                <i class="fa-solid fa-id-card"></i> Documento / NIT
-              </label>
-              <input type="text" class="form-control" id="documento" name="documento"
-                     placeholder="CC / NIT">
-            </div>
-
-            <div class="col-6 col-md-3 col-xl-3">
-              <label for="telefono" class="form-label">
-                <i class="fa-solid fa-phone"></i> Teléfono
-              </label>
-              <input type="tel" class="form-control" id="telefono" name="telefono"
-                     placeholder="300 000 0000">
-            </div>
-
-            <div class="col-12 col-md-6 col-xl-3">
-              <label for="email" class="form-label">
-                <i class="fa-solid fa-envelope"></i> Correo
-              </label>
-              <input type="email" class="form-control" id="email" name="email"
-                     placeholder="cliente@correo.com">
-            </div>
-          </div>
-
-          <h6 class="text-uppercase text-muted small fw-bold mb-3">
-            <i class="fa-solid fa-cart-shopping me-1"></i> Producto y valores
-          </h6>
-          <div class="row mb-4 g-3">
-            <div class="col-12 col-md-6 col-xl-4">
-              <label for="producto" class="form-label">
-                <i class="fa-solid fa-drumstick-bite"></i> Producto
-              </label>
-              <select class="form-select" id="producto" name="producto" required>
-                <option value="" selected disabled>Seleccione...</option>
-                <option value="25000" data-stock="42">Pollo Broaster Entero — $ 25.000</option>
-                <option value="14000" data-stock="30">Medio Pollo Broaster — $ 14.000</option>
-                <option value="8000" data-stock="18">Cuarto de Pollo — $ 8.000</option>
-                <option value="5000" data-stock="60">Papas Fritas — $ 5.000</option>
-                <option value="3500" data-stock="72">Gaseosa 400ml — $ 3.500</option>
-                <option value="5500" data-stock="20">Jugo Natural 500ml — $ 5.500</option>
-                <option value="6000" data-stock="6">Postre de Coco — $ 6.000</option>
-                <option value="4000" data-stock="0">Ensalada Coleslaw — $ 4.000</option>
-              </select>
-              <div class="invalid-feedback">Por favor seleccione el producto</div>
-            </div>
-
-            <div class="col-4 col-md-2 col-xl-2">
-              <label for="cantidad" class="form-label">
-                <i class="fa-solid fa-hashtag"></i> Cantidad
-              </label>
-              <input type="number" class="form-control" id="cantidad" name="cantidad"
-                     min="1" value="1" required>
-              <div class="invalid-feedback">Cantidad inválida</div>
-            </div>
-
-            <div class="col-8 col-md-4 col-xl-2">
-              <label for="precio-unitario" class="form-label">
-                <i class="fa-solid fa-tag"></i> Precio unit.
-              </label>
-              <input type="text" class="form-control" id="precio-unitario" value="$ 0" readonly>
-            </div>
-
-            <div class="col-6 col-md-3 col-xl-2">
-              <label for="descuento" class="form-label">
-                <i class="fa-solid fa-percent"></i> Descuento %
-              </label>
-              <input type="number" class="form-control" id="descuento" name="descuento"
-                     min="0" max="100" step="1" value="0">
-            </div>
-
-            <div class="col-6 col-md-3 col-xl-2">
-              <label for="impuesto" class="form-label">
-                <i class="fa-solid fa-receipt"></i> IVA %
-              </label>
-              <input type="number" class="form-control" id="impuesto" name="impuesto"
-                     min="0" max="100" step="1" value="0">
-            </div>
-          </div>
-
-          <h6 class="text-uppercase text-muted small fw-bold mb-3">
-            <i class="fa-solid fa-credit-card me-1"></i> Pago y entrega
-          </h6>
-          <div class="row mb-4 g-3">
-            <div class="col-12 col-md-6 col-xl-3">
-              <label for="metodo-pago" class="form-label">
-                <i class="fa-solid fa-wallet"></i> Método de pago
-              </label>
-              <select class="form-select" id="metodo-pago" name="metodo_pago">
-                <option value="Efectivo" selected>Efectivo</option>
-                <option value="Tarjeta débito">Tarjeta débito</option>
-                <option value="Tarjeta crédito">Tarjeta crédito</option>
-                <option value="Transferencia">Transferencia</option>
-                <option value="Nequi / Daviplata">Nequi / Daviplata</option>
-                <option value="Crédito">Crédito</option>
-              </select>
-            </div>
-
-            <div class="col-6 col-md-3 col-xl-2">
-              <label for="estado" class="form-label">
-                <i class="fa-solid fa-toggle-on"></i> Estado
-              </label>
-              <select class="form-select" id="estado" name="estado">
-                <option value="Completada" selected>Completada</option>
-                <option value="Pendiente">Pendiente</option>
-              </select>
-            </div>
-
-            <div class="col-6 col-md-3 col-xl-2">
-              <label for="vendedor" class="form-label">
-                <i class="fa-solid fa-user-tie"></i> Vendedor
-              </label>
-              <select class="form-select" id="vendedor" name="vendedor">
-                <option value="Ana Torres" selected>Ana Torres</option>
-                <option value="Luis Pérez">Luis Pérez</option>
-                <option value="Sandra Ríos">Sandra Ríos</option>
-                <option value="Jorge Medina">Jorge Medina</option>
-              </select>
-            </div>
-
-            <div class="col-12 col-md-6 col-xl-2">
-              <label for="tipo-entrega" class="form-label">
-                <i class="fa-solid fa-truck-fast"></i> Entrega
-              </label>
-              <select class="form-select" id="tipo-entrega" name="tipo_entrega">
-                <option value="Mostrador" selected>Mostrador</option>
-                <option value="Domicilio">Domicilio</option>
-                <option value="Recoger">Recoger</option>
-              </select>
-            </div>
-
-            <div class="col-12 col-md-6 col-xl-3">
-              <label for="direccion" class="form-label">
-                <i class="fa-solid fa-location-dot"></i> Dirección
-              </label>
-              <input type="text" class="form-control" id="direccion" name="direccion"
-                     placeholder="Dirección de entrega (opcional)">
-            </div>
-
-            <div class="col-12">
-              <label for="observaciones" class="form-label">
-                <i class="fa-solid fa-pen-to-square"></i> Observaciones
-              </label>
-              <textarea class="form-control" id="observaciones" name="observaciones" rows="2"
-                        placeholder="Notas de la venta (opcional)"></textarea>
-            </div>
-          </div>
-
-          <div class="row g-3 align-items-end">
-            <div class="col-12 col-lg-7">
-              <div class="row g-2">
-                <div class="col-6 col-sm-3">
-                  <label for="subtotal" class="form-label small text-muted mb-1">Subtotal</label>
-                  <input type="text" class="form-control form-control-sm" id="subtotal" value="$ 0" readonly>
-                </div>
-                <div class="col-6 col-sm-3">
-                  <label for="descuento-valor" class="form-label small text-muted mb-1">Descuento</label>
-                  <input type="text" class="form-control form-control-sm" id="descuento-valor" value="$ 0" readonly>
-                </div>
-                <div class="col-6 col-sm-3">
-                  <label for="iva-valor" class="form-label small text-muted mb-1">IVA</label>
-                  <input type="text" class="form-control form-control-sm" id="iva-valor" value="$ 0" readonly>
-                </div>
-                <div class="col-6 col-sm-3">
-                  <label for="total" class="form-label small fw-bold mb-1">Total</label>
-                  <input type="text" class="form-control form-control-sm fw-bold" id="total" name="total" value="$ 0" readonly>
-                </div>
-              </div>
-            </div>
-            <div class="col-12 col-lg-5 d-flex gap-2 justify-content-lg-end">
-              <button type="submit" class="btn btn-primary flex-fill flex-sm-grow-0" id="btn-registrar-venta">
-                <i class="fas fa-save me-2"></i><span class="d-none d-sm-inline">Registrar Venta</span>
-              </button>
-              <button type="reset" class="btn btn-secondary flex-fill flex-sm-grow-0">
-                <i class="fas fa-times me-2"></i><span class="d-none d-sm-inline">Limpiar</span>
-              </button>
-            </div>
-          </div>
-        </form>
-      </div>
-    </div>
-
-    <!-- ================= Listado ================= -->
     <section class="section">
-      <div class="card">
+      <div class="card ventas-card">
+        <div class="card-header">
+          <div class="ventas-card-header">
+            <span class="ventas-card-icono"><i class="fa-solid fa-magnifying-glass"></i></span>
+            <div><h5>Filtros de búsqueda</h5><small>Encuentra ventas por periodo, estado o caja</small></div>
+          </div>
+        </div>
         <div class="card-body">
-          <div class="row align-items-center mb-3">
-            <div class="col-12 col-md-8">
-              <h5 class="card-title mb-0">
-                <i class="fas fa-list me-2"></i> Lista de Ventas
-                <small class="text-muted d-block d-sm-inline" id="contador">6 ventas registradas</small>
-              </h5>
+          <div class="row g-2 align-items-end mb-3">
+            <div class="col-md-3">
+              <label for="f-buscar" class="form-label">Buscar</label>
+              <input type="search" class="form-control" id="f-buscar" placeholder="Número, cliente o producto">
             </div>
-            <div class="col-12 col-md-4 mt-2 mt-md-0">
-              <form id="form-buscar" class="d-flex">
-                <div class="input-group">
-                  <input type="search" class="form-control" placeholder="Buscar venta..." id="input-buscar">
-                  <button class="btn btn-primary" type="submit"><i class="fas fa-search"></i></button>
-                </div>
-              </form>
+            <div class="col-md-2">
+              <label for="f-estado" class="form-label">Estado</label>
+              <select class="form-select" id="f-estado">
+                <option value="">Todos</option>
+                <option value="PENDIENTE">Pendiente</option>
+                <option value="CONFIRMADO">Confirmada</option>
+                <option value="PREPARANDO">Preparando</option>
+                <option value="LISTO">Listo</option>
+                <option value="ENTREGADO">Entregado</option>
+                <option value="CANCELADO">Anulada</option>
+              </select>
             </div>
+            <div class="col-md-2">
+              <label for="f-caja" class="form-label">Caja</label>
+              <select class="form-select" id="f-caja"><option value="">Todas</option></select>
+            </div>
+            <div class="col-md-2">
+              <label for="f-desde" class="form-label">Desde</label>
+              <input type="date" class="form-control" id="f-desde">
+            </div>
+            <div class="col-md-2">
+              <label for="f-hasta" class="form-label">Hasta</label>
+              <input type="date" class="form-control" id="f-hasta">
+            </div>
+            <div class="col-md-1 d-grid">
+              <button type="button" class="btn btn-outline-secondary" id="btn-limpiar" title="Limpiar filtros">
+                <i class="fa-solid fa-eraser"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="text-muted small" id="contador-ventas">0 ventas registradas</span>
           </div>
 
           <div class="table-responsive">
-            <table class="table table-striped table-hover align-middle">
-              <thead>
+            <table class="table ventas-table table-hover align-middle mb-0">
+              <thead class="table-light">
                 <tr>
-                  <th scope="col"><i class="fas fa-hashtag"></i> <span class="d-none d-sm-inline">Venta</span></th>
-                  <th class="d-none d-md-table-cell" scope="col"><i class="fas fa-calendar"></i> Fecha</th>
-                  <th scope="col"><i class="fas fa-user"></i> <span class="d-none d-sm-inline">Cliente</span></th>
-                  <th class="d-none d-lg-table-cell" scope="col"><i class="fas fa-drumstick-bite"></i> Producto</th>
-                  <th class="text-center" scope="col"><i class="fas fa-hashtag"></i> Cant.</th>
-                  <th scope="col"><i class="fas fa-dollar-sign"></i> Total</th>
-                  <th scope="col"><i class="fas fa-toggle-on"></i> Estado</th>
-                  <th class="text-center" scope="col"><i class="fas fa-tools"></i> <span class="d-none d-sm-inline">Acciones</span></th>
+                  <th>#</th>
+                  <th class="d-none d-md-table-cell">Fecha</th>
+                  <th>Cliente</th>
+                  <th class="d-none d-lg-table-cell">Productos</th>
+                  <th class="text-center">Caja</th>
+                  <th class="text-end">Total</th>
+                  <th>Estado</th>
+                  <th class="text-center">Comp.</th>
+                  <th class="text-center text-nowrap" style="width:190px">Acciones</th>
                 </tr>
               </thead>
               <tbody id="tbody-ventas">
-                <tr>
-                  <td class="fw-bold">#1006</td>
-                  <td class="d-none d-md-table-cell text-muted small text-nowrap">07/10/2026 11:42</td>
-                  <td>Consumidor final</td>
-                  <td class="d-none d-lg-table-cell">Pollo Broaster Entero x2, Gaseosa 400ml x2</td>
-                  <td class="text-center">4</td>
-                  <td class="fw-semibold text-nowrap">$ 57.000</td>
-                  <td><span class="badge bg-success"><i class="fas fa-circle-check me-1"></i> Completada</span></td>
-                  <td class="text-center table-actions-nowrap">
-                    <div class="btn-group btn-group-sm" role="group">
-                      <button type="button" class="btn btn-outline-primary" title="Ver detalle"
-                              data-bs-toggle="modal" data-bs-target="#modal-detalle"
-                              data-id="1006" data-fecha="07/10/2026 11:42" data-cliente="Consumidor final"
-                              data-total="$ 57.000"
-                              data-items="Pollo Broaster Entero x2|$ 50.000;Gaseosa 400ml x2|$ 7.000">
-                        <i class="fas fa-eye"></i>
-                      </button>
-                      <button type="button" class="btn btn-outline-danger" title="Anular"
-                              data-bs-toggle="modal" data-bs-target="#modal-eliminar"
-                              data-id="1006">
-                        <i class="fas fa-ban"></i>
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-                <tr>
-                  <td class="fw-bold">#1005</td>
-                  <td class="d-none d-md-table-cell text-muted small text-nowrap">07/10/2026 11:15</td>
-                  <td>María Gómez</td>
-                  <td class="d-none d-lg-table-cell">Medio Pollo Broaster x1, Papas Fritas x1</td>
-                  <td class="text-center">2</td>
-                  <td class="fw-semibold text-nowrap">$ 19.000</td>
-                  <td><span class="badge bg-success"><i class="fas fa-circle-check me-1"></i> Completada</span></td>
-                  <td class="text-center table-actions-nowrap">
-                    <div class="btn-group btn-group-sm" role="group">
-                      <button type="button" class="btn btn-outline-primary" title="Ver detalle"
-                              data-bs-toggle="modal" data-bs-target="#modal-detalle"
-                              data-id="1005" data-fecha="07/10/2026 11:15" data-cliente="María Gómez"
-                              data-total="$ 19.000"
-                              data-items="Medio Pollo Broaster x1|$ 14.000;Papas Fritas x1|$ 5.000">
-                        <i class="fas fa-eye"></i>
-                      </button>
-                      <button type="button" class="btn btn-outline-danger" title="Anular"
-                              data-bs-toggle="modal" data-bs-target="#modal-eliminar"
-                              data-id="1005">
-                        <i class="fas fa-ban"></i>
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-                <tr>
-                  <td class="fw-bold">#1004</td>
-                  <td class="d-none d-md-table-cell text-muted small text-nowrap">07/10/2026 10:48</td>
-                  <td>Carlos Ramírez</td>
-                  <td class="d-none d-lg-table-cell">Cuarto de Pollo x2, Jugo Natural 500ml x2</td>
-                  <td class="text-center">4</td>
-                  <td class="fw-semibold text-nowrap">$ 27.000</td>
-                  <td><span class="badge bg-warning text-dark"><i class="fas fa-clock me-1"></i> Pendiente</span></td>
-                  <td class="text-center table-actions-nowrap">
-                    <div class="btn-group btn-group-sm" role="group">
-                      <button type="button" class="btn btn-outline-primary" title="Ver detalle"
-                              data-bs-toggle="modal" data-bs-target="#modal-detalle"
-                              data-id="1004" data-fecha="07/10/2026 10:48" data-cliente="Carlos Ramírez"
-                              data-total="$ 27.000"
-                              data-items="Cuarto de Pollo x2|$ 16.000;Jugo Natural 500ml x2|$ 11.000">
-                        <i class="fas fa-eye"></i>
-                      </button>
-                      <button type="button" class="btn btn-outline-danger" title="Anular"
-                              data-bs-toggle="modal" data-bs-target="#modal-eliminar"
-                              data-id="1004">
-                        <i class="fas fa-ban"></i>
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-                <tr>
-                  <td class="fw-bold">#1003</td>
-                  <td class="d-none d-md-table-cell text-muted small text-nowrap">07/10/2026 10:05</td>
-                  <td>Luisa Fernández</td>
-                  <td class="d-none d-lg-table-cell">Pollo Broaster Entero x1, Postre de Coco x1</td>
-                  <td class="text-center">2</td>
-                  <td class="fw-semibold text-nowrap">$ 31.000</td>
-                  <td><span class="badge bg-success"><i class="fas fa-circle-check me-1"></i> Completada</span></td>
-                  <td class="text-center table-actions-nowrap">
-                    <div class="btn-group btn-group-sm" role="group">
-                      <button type="button" class="btn btn-outline-primary" title="Ver detalle"
-                              data-bs-toggle="modal" data-bs-target="#modal-detalle"
-                              data-id="1003" data-fecha="07/10/2026 10:05" data-cliente="Luisa Fernández"
-                              data-total="$ 31.000"
-                              data-items="Pollo Broaster Entero x1|$ 25.000;Postre de Coco x1|$ 6.000">
-                        <i class="fas fa-eye"></i>
-                      </button>
-                      <button type="button" class="btn btn-outline-danger" title="Anular"
-                              data-bs-toggle="modal" data-bs-target="#modal-eliminar"
-                              data-id="1003">
-                        <i class="fas fa-ban"></i>
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-                <tr>
-                  <td class="fw-bold">#1002</td>
-                  <td class="d-none d-md-table-cell text-muted small text-nowrap">07/10/2026 09:37</td>
-                  <td>Consumidor final</td>
-                  <td class="d-none d-lg-table-cell">Papas Fritas x2, Gaseosa 400ml x2</td>
-                  <td class="text-center">4</td>
-                  <td class="fw-semibold text-nowrap">$ 17.000</td>
-                  <td><span class="badge bg-danger"><i class="fas fa-circle-xmark me-1"></i> Anulada</span></td>
-                  <td class="text-center table-actions-nowrap">
-                    <div class="btn-group btn-group-sm" role="group">
-                      <button type="button" class="btn btn-outline-primary" title="Ver detalle"
-                              data-bs-toggle="modal" data-bs-target="#modal-detalle"
-                              data-id="1002" data-fecha="07/10/2026 09:37" data-cliente="Consumidor final"
-                              data-total="$ 17.000"
-                              data-items="Papas Fritas x2|$ 10.000;Gaseosa 400ml x2|$ 7.000">
-                        <i class="fas fa-eye"></i>
-                      </button>
-                      <button type="button" class="btn btn-outline-danger" title="Anular"
-                              data-bs-toggle="modal" data-bs-target="#modal-eliminar"
-                              data-id="1002">
-                        <i class="fas fa-ban"></i>
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-                <tr>
-                  <td class="fw-bold">#1001</td>
-                  <td class="d-none d-md-table-cell text-muted small text-nowrap">07/10/2026 09:12</td>
-                  <td>Pedro Ortiz</td>
-                  <td class="d-none d-lg-table-cell">Medio Pollo Broaster x2, Jugo Natural 500ml x1</td>
-                  <td class="text-center">3</td>
-                  <td class="fw-semibold text-nowrap">$ 33.500</td>
-                  <td><span class="badge bg-success"><i class="fas fa-circle-check me-1"></i> Completada</span></td>
-                  <td class="text-center table-actions-nowrap">
-                    <div class="btn-group btn-group-sm" role="group">
-                      <button type="button" class="btn btn-outline-primary" title="Ver detalle"
-                              data-bs-toggle="modal" data-bs-target="#modal-detalle"
-                              data-id="1001" data-fecha="07/10/2026 09:12" data-cliente="Pedro Ortiz"
-                              data-total="$ 33.500"
-                              data-items="Medio Pollo Broaster x2|$ 28.000;Jugo Natural 500ml x1|$ 5.500">
-                        <i class="fas fa-eye"></i>
-                      </button>
-                      <button type="button" class="btn btn-outline-danger" title="Anular"
-                              data-bs-toggle="modal" data-bs-target="#modal-eliminar"
-                              data-id="1001">
-                        <i class="fas fa-ban"></i>
-                      </button>
-                    </div>
-                  </td>
-                </tr>
+                <tr><td colspan="9" class="text-center text-muted py-4">Cargando ventas...</td></tr>
               </tbody>
             </table>
           </div>
         </div>
       </div>
     </section>
+
+    <div class="modal fade" id="modal-anular" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content rounded-4">
+          <div class="modal-header bg-danger text-white">
+            <h5 class="modal-title"><i class="fa-solid fa-ban me-2"></i>Anular venta</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+          </div>
+          <form id="form-anular">
+            <div class="modal-body">
+              <input type="hidden" name="id_venta">
+              <p class="mb-2 text-center">¿Anular la venta <strong id="venta-a-anular">#—</strong>?</p>
+              <label for="motivo-anulacion" class="form-label small text-muted">Motivo</label>
+              <textarea class="form-control" id="motivo-anulacion" name="motivo" rows="2" required></textarea>
+              <p class="text-muted small mb-0 mt-2">La venta queda anulada y el inventario se revierte.</p>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-secondary flex-fill" data-bs-dismiss="modal">Cancelar</button>
+              <button type="submit" class="btn btn-danger flex-fill">Anular</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
   </main>
-
-  <!-- ================= Modal detalle ================= -->
-  <div class="modal fade" id="modal-detalle" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-      <div class="modal-content rounded-4">
-        <div class="modal-header bg-primary text-white">
-          <h5 class="modal-title"><i class="fas fa-receipt me-2"></i>Detalle de la Venta</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
-        </div>
-        <div class="modal-body">
-          <div class="row mb-3 g-2">
-            <div class="col-6">
-              <small class="text-muted d-block">Venta</small>
-              <span class="fw-bold" id="detalle-id">#—</span>
-            </div>
-            <div class="col-6">
-              <small class="text-muted d-block">Fecha</small>
-              <span class="fw-bold" id="detalle-fecha">—</span>
-            </div>
-            <div class="col-6">
-              <small class="text-muted d-block">Estado</small>
-              <span class="fw-bold" id="detalle-estado">—</span>
-            </div>
-            <div class="col-6">
-              <small class="text-muted d-block">Vendedor</small>
-              <span class="fw-bold" id="detalle-vendedor">—</span>
-            </div>
-          </div>
-
-          <h6 class="text-uppercase text-muted small fw-bold mb-2">
-            <i class="fa-solid fa-user me-1"></i> Cliente
-          </h6>
-          <div class="row mb-3 g-2">
-            <div class="col-12 col-sm-6">
-              <small class="text-muted d-block">Nombre</small>
-              <span class="fw-semibold" id="detalle-cliente">—</span>
-            </div>
-            <div class="col-6 col-sm-3">
-              <small class="text-muted d-block">Documento / NIT</small>
-              <span class="fw-semibold" id="detalle-documento">—</span>
-            </div>
-            <div class="col-6 col-sm-3">
-              <small class="text-muted d-block">Teléfono</small>
-              <span class="fw-semibold" id="detalle-telefono">—</span>
-            </div>
-            <div class="col-12">
-              <small class="text-muted d-block">Correo</small>
-              <span class="fw-semibold" id="detalle-email">—</span>
-            </div>
-          </div>
-
-          <h6 class="text-uppercase text-muted small fw-bold mb-2">
-            <i class="fa-solid fa-credit-card me-1"></i> Pago y entrega
-          </h6>
-          <div class="row mb-3 g-2">
-            <div class="col-6 col-sm-3">
-              <small class="text-muted d-block">Método de pago</small>
-              <span class="fw-semibold" id="detalle-pago">—</span>
-            </div>
-            <div class="col-6 col-sm-3">
-              <small class="text-muted d-block">Tipo de entrega</small>
-              <span class="fw-semibold" id="detalle-entrega">—</span>
-            </div>
-            <div class="col-12 col-sm-6">
-              <small class="text-muted d-block">Dirección</small>
-              <span class="fw-semibold" id="detalle-direccion">—</span>
-            </div>
-          </div>
-
-          <div class="table-responsive">
-            <table class="table table-striped align-middle mb-3">
-              <thead>
-                <tr>
-                  <th>Producto</th>
-                  <th class="text-end">Subtotal</th>
-                </tr>
-              </thead>
-              <tbody id="detalle-items">
-                <tr><td colspan="2" class="table-state"><span class="spinner-border spinner-border-sm"></span></td></tr>
-              </tbody>
-            </table>
-          </div>
-
-          <div class="row g-2">
-            <div class="col-6 col-sm-3">
-              <small class="text-muted d-block">Subtotal</small>
-              <span class="fw-semibold" id="detalle-subtotal">—</span>
-            </div>
-            <div class="col-6 col-sm-3">
-              <small class="text-muted d-block">Descuento</small>
-              <span class="fw-semibold" id="detalle-descuento">—</span>
-            </div>
-            <div class="col-6 col-sm-3">
-              <small class="text-muted d-block">IVA</small>
-              <span class="fw-semibold" id="detalle-iva">—</span>
-            </div>
-            <div class="col-6 col-sm-3">
-              <small class="text-muted d-block">Total</small>
-              <span class="fw-bold text-primary" id="detalle-total">—</span>
-            </div>
-            <div class="col-12">
-              <small class="text-muted d-block">Observaciones</small>
-              <span class="fw-semibold" id="detalle-observaciones">—</span>
-            </div>
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-secondary flex-fill" data-bs-dismiss="modal">
-            <i class="fas fa-times me-2"></i> Cerrar
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ================= Modal factura ================= -->
-  <div class="modal fade" id="modal-factura" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
-      <div class="modal-content rounded-4">
-        <div class="modal-header bg-dark text-white">
-          <h5 class="modal-title"><i class="fas fa-file-invoice-dollar me-2"></i>Factura de Venta</h5>
-          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
-        </div>
-        <div class="modal-body bg-light">
-          <div id="factura-imprimible" class="bg-white p-4 rounded-3 border">
-
-            <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 border-bottom pb-3 mb-3">
-              <div>
-                <h4 class="fw-bold mb-1 text-primary">API Inventario</h4>
-                <div class="small text-muted">NIT 900.123.456-7</div>
-                <div class="small text-muted">Calle 00 #00-00, Colombia</div>
-                <div class="small text-muted">Tel: +57 300 000 0000</div>
-                <div class="small text-muted">correo@apiinventario.com</div>
-              </div>
-              <div class="text-end">
-                <div class="badge bg-primary mb-2">FACTURA DE VENTA</div>
-                <div class="fw-bold fs-5" id="factura-numero">FAC-—</div>
-                <div class="small text-muted" id="factura-fecha">—</div>
-                <div class="mt-1"><span class="badge bg-success" id="factura-estado">Completada</span></div>
-              </div>
-            </div>
-
-            <div class="row g-3 mb-3">
-              <div class="col-12 col-sm-6">
-                <div class="text-uppercase text-muted small fw-bold mb-1">Facturar a</div>
-                <div class="fw-semibold" id="factura-cliente">—</div>
-                <div class="small text-muted">Doc/NIT: <span id="factura-documento">—</span></div>
-                <div class="small text-muted">Tel: <span id="factura-telefono">—</span></div>
-                <div class="small text-muted">Correo: <span id="factura-email">—</span></div>
-              </div>
-              <div class="col-12 col-sm-6">
-                <div class="text-uppercase text-muted small fw-bold mb-1">Información de pago</div>
-                <div class="small text-muted">Método: <span class="fw-semibold text-dark" id="factura-pago">—</span></div>
-                <div class="small text-muted">Vendedor: <span class="fw-semibold text-dark" id="factura-vendedor">—</span></div>
-                <div class="small text-muted">Entrega: <span class="fw-semibold text-dark" id="factura-entrega">—</span></div>
-                <div class="small text-muted">Dirección: <span class="fw-semibold text-dark" id="factura-direccion">—</span></div>
-              </div>
-            </div>
-
-            <div class="table-responsive">
-              <table class="table table-sm align-middle mb-3">
-                <thead class="table-light">
-                  <tr>
-                    <th>Descripción</th>
-                    <th class="text-end">Valor</th>
-                  </tr>
-                </thead>
-                <tbody id="factura-items">
-                  <tr><td colspan="2" class="text-muted">Sin detalle</td></tr>
-                </tbody>
-              </table>
-            </div>
-
-            <div class="row justify-content-end">
-              <div class="col-12 col-sm-6 col-md-5">
-                <div class="d-flex justify-content-between small py-1">
-                  <span class="text-muted">Subtotal</span>
-                  <span class="fw-semibold" id="factura-subtotal">—</span>
-                </div>
-                <div class="d-flex justify-content-between small py-1">
-                  <span class="text-muted">Descuento</span>
-                  <span class="fw-semibold" id="factura-descuento">—</span>
-                </div>
-                <div class="d-flex justify-content-between small py-1">
-                  <span class="text-muted">IVA</span>
-                  <span class="fw-semibold" id="factura-iva">—</span>
-                </div>
-                <div class="d-flex justify-content-between border-top pt-2 mt-1">
-                  <span class="fw-bold">Total</span>
-                  <span class="fw-bold fs-5 text-primary" id="factura-total">—</span>
-                </div>
-              </div>
-            </div>
-
-            <div class="border-top mt-3 pt-2 small text-muted text-center">
-              Documento de demostración · Gracias por su compra · API Inventario
-            </div>
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-secondary flex-fill" data-bs-dismiss="modal">
-            <i class="fas fa-times me-2"></i> Cerrar
-          </button>
-          <button type="button" class="btn btn-outline-primary flex-fill" id="btn-enviar-dian">
-            <i class="fas fa-paper-plane me-2"></i> Enviar a DIAN
-          </button>
-          <button type="button" class="btn btn-primary flex-fill" id="btn-imprimir-factura">
-            <i class="fas fa-print me-2"></i> Imprimir
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ================= Modal anular ================= -->
-  <div class="modal fade" id="modal-eliminar" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-sm">
-      <div class="modal-content rounded-4">
-        <div class="modal-header bg-danger text-white">
-          <h5 class="modal-title"><i class="fas fa-ban me-2"></i>Anular Venta</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
-        </div>
-        <form id="form-eliminar">
-          <div class="modal-body text-center">
-            <input type="hidden" name="id_venta">
-            <p class="mb-0">¿Anular la venta <strong id="venta-a-anular">#—</strong>?</p>
-            <p class="text-muted small mb-0 mt-2">La venta queda marcada como anulada, no se borra del historial.</p>
-          </div>
-          <div class="modal-footer">
-            <button type="button" class="btn btn-secondary flex-fill me-2" data-bs-dismiss="modal">Cancelar</button>
-            <button type="submit" class="btn btn-danger flex-fill">
-              <i class="fas fa-ban me-2"></i> Anular
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-  </div>
 
   <script src="../assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
   <script src="../assets/js/config.js"></script>
   <script src="../assets/js/api.js"></script>
   <script src="../assets/js/layout.js"></script>
   <script src="../assets/js/app.js"></script>
-  <script src="../assets/js/pages/ventas.js"></script>
+  <script src="../assets/js/pages/ventas_lista.js"></script>
   <script>Layout.init();</script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 /**
  * ============================================================
- *  API INVENTARIO - Configuracion del front
+ *  NOVENTRA - Configuracion del front
  * ============================================================
  *  Este es el UNICO archivo que tienes que tocar para cambiar
  *  la conexion entre el front y el Worker.
@@ -33,7 +33,7 @@ window.APP_CONFIG = {
     // ---------------------------------------------------------
     // Datos de la empresa (aparecen en el header, login y footer)
     // ---------------------------------------------------------
-    EMPRESA: 'API Inventario',
+    EMPRESA: 'Noventra',
     LOGO: 'assets/img/logo.png',
     FAVICON: 'assets/img/favicon',
 

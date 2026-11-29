@@ -6,6 +6,7 @@
 // (preferencias, alergias, cumpleanos, etc.)
 //---------------------------------
 import { Supabase } from "../Services/supabase.js";
+import { ValidationError } from "../config/config/errors.js";
 
 //Select con los detalles embebidos (FK id_cliente)
 const SELECT_CLIENTE = "*, detalles_cliente(*)";
@@ -168,7 +169,13 @@ export class Cliente
     //------------------------------
     async verificar(numero_documento, idExcluir = null)
     {
-        const { data, error } = await this.db.consultar('clientes', { numero_documento }, null, 1, 'id_cliente');
+        const { data, error } = await this.db.consultar(
+            'clientes',
+            { numero_documento, fecha_eliminacion: null },
+            null,
+            1,
+            'id_cliente'
+        );
 
         if (error || !data || data.length === 0)
         {
@@ -181,6 +188,41 @@ export class Cliente
         }
 
         return data[0];
+    }
+
+    //------------------------------
+    // Historial: ventas, total acumulado y ultima visita
+    //------------------------------
+    async historial(id_cliente)
+    {
+        const { data, error } = await this.db.consultar(
+            'ventas',
+            { id_cliente },
+            { columna: 'fecha_venta', ascendente: false },
+            50,
+            'id_venta,numero_pedido,fecha_venta,total,estado_pedido'
+        );
+
+        if (error)
+        {
+            throw new ValidationError('No se pudo consultar el historial del cliente');
+        }
+
+        const ventas = (data || [])
+            .filter((fila) => !fila.fecha_eliminacion && fila.estado_pedido !== 'CANCELADO')
+            .map((fila) => ({
+                id_venta: fila.id_venta,
+                numero_pedido: fila.numero_pedido,
+                fecha_venta: fila.fecha_venta,
+                total: Number(fila.total ?? 0),
+                estado_pedido: fila.estado_pedido
+            }));
+
+        return {
+            ventas,
+            total_acumulado: Number(ventas.reduce((acc, fila) => acc + fila.total, 0).toFixed(2)),
+            ultima_visita: ventas.length ? ventas[0].fecha_venta : null
+        };
     }
 
     //------------------------------

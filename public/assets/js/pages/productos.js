@@ -3,390 +3,726 @@
  *  Productos  (conectado al backend)
  * ============================================================
  *  Entidad: /api/productos
- *  - Lista real de productos
- *  - Crear / editar / eliminar (logico)
- *  - Buscador en cliente
+ *  - Alta / edicion / eliminacion logica
+ *  - Editor de receta con costo y margen en vivo
+ *  - Recalcular costos y filtros de estado
  * ============================================================
  */
 (function () {
-    'use strict';
+	'use strict';
 
-    const esc = UI.esc;
-    const nf = new Intl.NumberFormat('es-CO');
+	const esc = UI.esc;
+	const nf = new Intl.NumberFormat('es-CO');
+	const MARGEN_MINIMO = 30;
 
-    let productos = [];
-    let categorias = [];
+	let productos = [];
+	let porId = {};
+	let porArticulo = {};
+	let categorias = [];
+	let articulos = [];
+	let unidades = [];
+	let receta = [];
+	let idRecetaProducto = '';
+	let editandoId = '';
 
-    function $(id) { return document.getElementById(id); }
+	function $(id) { return document.getElementById(id); }
 
-    function pesos(valor) {
-        return '$ ' + nf.format(Number(valor) || 0);
-    }
+	//---------------------------------------------------------//
+	// Utilidades
+	//---------------------------------------------------------//
+	function pesos(valor) {
+		return '$ ' + nf.format(Number(valor) || 0);
+	}
 
-    //---------------------------------------------------------//
-    // Badge de estado (stock + activo)
-    //---------------------------------------------------------//
-    function controlaStock(p) {
-        return p.controla_stock_terminado === true || p.tipo_producto === 'ELABORADO';
-    }
+	function lista(respuesta) {
+		if (Array.isArray(respuesta)) return respuesta;
+		if (respuesta && Array.isArray(respuesta.data)) return respuesta.data;
+		return [];
+	}
 
-    function badgeEstado(p) {
-        if (p.activo === false || p.disponible === false) {
-            return '<span class="badge bg-secondary"><i class="fas fa-circle-xmark me-1"></i> Inactivo</span>';
-        }
+	function puede(accion) {
+		return window.Layout ? Layout.tienePermiso('productos', accion) : true;
+	}
 
-        if (!controlaStock(p)) {
-            return '<span class="badge bg-success"><i class="fas fa-circle-check me-1"></i> Disponible</span>';
-        }
+	function esConReceta(tipo) {
+		return tipo === 'PREPARADO' || tipo === 'ELABORADO';
+	}
 
-        const stock = Number(p.stock_actual) || 0;
-        const minimo = Number(p.stock_minimo) || 0;
+	function boolTexto(valor) {
+		return valor === false || valor === 0 || valor === 'false' ? 'false' : 'true';
+	}
 
-        if (stock <= 0) {
-            return '<span class="badge bg-danger"><i class="fas fa-circle-xmark me-1"></i> Agotado</span>';
-        }
-        if (stock <= minimo) {
-            return '<span class="badge bg-warning text-dark"><i class="fas fa-triangle-exclamation me-1"></i> Stock bajo</span>';
-        }
-        return '<span class="badge bg-success"><i class="fas fa-circle-check me-1"></i> Activo</span>';
-    }
+	function aplicarPermisos() {
+		document.querySelectorAll('[data-permiso]').forEach(function (el) {
+			el.classList.toggle('d-none', !puede(el.dataset.permiso));
+		});
+	}
 
-    function nombreCategoria(p) {
-        if (p.categorias && p.categorias.nombre) return p.categorias.nombre;
-        const c = categorias.find(function (item) {
-            return String(item.id_categoria) === String(p.id_categoria);
-        });
-        return c ? c.nombre : 'Sin categoría';
-    }
+	//---------------------------------------------------------//
+	// Catalogos: categorias, articulos y unidades
+	//---------------------------------------------------------//
+	function llenarCategorias(select, valor) {
+		if (!select) return;
 
-    //---------------------------------------------------------//
-    // Fila de tabla
-    //---------------------------------------------------------//
-    function filaHtml(p) {
-        const id = esc(p.id_producto);
-        const nombre = esc(p.nombre_producto);
-        const categoria = esc(p.id_categoria || '');
-        const tipo = esc(p.tipo_producto || 'PREPARADO');
-        const disponible = p.disponible === false ? 'false' : 'true';
-        const descripcion = esc(p.descripcion || '');
-        const precioVenta = Number(p.precio_venta) || 0;
-        const stockMinimo = Number(p.stock_minimo) || 0;
-        const stock = Number(p.stock_actual) || 0;
-        const costo = Number(p.costo_preparacion) || 0;
+		select.innerHTML = '<option value="">Sin categoría</option>'
+			+ categorias.map(function (c) {
+				const selected = String(c.id_categoria) === String(valor) ? ' selected' : '';
+				return '<option value="' + esc(c.id_categoria) + '"' + selected + '>' + esc(c.nombre) + '</option>';
+			}).join('');
 
-        return '<tr data-id="' + id + '">'
-            + '<td>'
-            + '  <span class="fw-bold">' + nombre + '</span>'
-            + '  <small class="d-block text-muted">' + (descripcion || tipo) + '</small>'
-            + '</td>'
-            + '<td class="d-none d-md-table-cell"><span class="badge bg-primary-light text-primary">' + esc(nombreCategoria(p)) + '</span></td>'
-            + '<td class="d-none d-lg-table-cell text-nowrap">' + pesos(costo) + '</td>'
-            + '<td class="fw-semibold text-nowrap">' + pesos(precioVenta) + '</td>'
-            + '<td class="d-none d-xl-table-cell text-center">' + (controlaStock(p) ? nf.format(stock) : '—') + '</td>'
-            + '<td>' + badgeEstado(p) + '</td>'
-            + '<td class="text-center table-actions-nowrap">'
-            + '  <div class="btn-group btn-group-sm" role="group">'
-            + '    <button type="button" class="btn btn-outline-primary" title="Editar"'
-            + '            data-bs-toggle="modal" data-bs-target="#modal-editar"'
-            + '            data-id="' + id + '" data-nombre="' + nombre + '" data-categoria="' + categoria + '"'
-            + '            data-precio-venta="' + precioVenta + '" data-stock-minimo="' + stockMinimo + '"'
-            + '            data-tipo-producto="' + tipo + '" data-disponible="' + disponible + '"'
-            + '            data-descripcion="' + descripcion + '">'
-            + '      <i class="fas fa-edit"></i></button>'
-            + '    <button type="button" class="btn btn-outline-danger" title="Eliminar"'
-            + '            data-bs-toggle="modal" data-bs-target="#modal-eliminar"'
-            + '            data-id="' + id + '" data-nombre="' + nombre + '">'
-            + '      <i class="fas fa-trash"></i></button>'
-            + '  </div>'
-            + '</td>'
-            + '</tr>';
-    }
+		if (valor) select.value = String(valor);
+	}
 
-    //---------------------------------------------------------//
-    // Render / buscador / contador
-    //---------------------------------------------------------//
-    function render() {
-        const cuerpo = $('tbody-productos');
-        if (!cuerpo) return;
+	function llenarIngredientes(valor) {
+		const select = $('receta-ingrediente');
+		if (!select) return;
 
-        if (!productos.length) {
-            cuerpo.innerHTML = UI.estadoTabla(
-                'Sin productos registrados',
-                'Usa el formulario de arriba para registrar el primero.',
-                'fa-solid fa-box-open'
-            );
-        } else {
-            cuerpo.innerHTML = productos.map(filaHtml).join('');
-        }
+		select.innerHTML = '<option value="">Seleccione un insumo</option>'
+			+ articulos.map(function (a) {
+				const selected = String(a.id_articulo) === String(valor) ? ' selected' : '';
+				return '<option value="' + esc(a.id_articulo) + '"' + selected + '>'
+					+ esc(a.nombre_articulo) + '</option>';
+			}).join('');
 
-        aplicarFiltro();
-    }
+		if (valor) select.value = String(valor);
+	}
 
-    function aplicarFiltro() {
-        const cuerpo = $('tbody-productos');
-        const input = $('input-buscar');
-        const contador = $('contador');
-        if (!cuerpo) return;
+	function llenarUnidades(valor) {
+		const select = $('receta-unidad');
+		if (!select) return;
 
-        const termino = input ? input.value.trim().toLowerCase() : '';
-        let visibles = 0;
+		select.innerHTML = unidades.map(function (u) {
+			const selected = String(u.id_unidad) === String(valor) ? ' selected' : '';
+			return '<option value="' + esc(u.id_unidad) + '"' + selected + '>'
+				+ esc(u.abreviatura || u.nombre) + '</option>';
+		}).join('');
 
-        Array.prototype.forEach.call(cuerpo.rows, function (fila) {
-            const coincide = !termino || fila.textContent.toLowerCase().indexOf(termino) >= 0;
-            fila.classList.toggle('d-none', !coincide);
-            if (coincide) visibles++;
-        });
+		if (valor) select.value = String(valor);
+	}
 
-        if (contador) {
-            if (!productos.length) {
-                contador.textContent = '0 productos registrados';
-            } else if (termino) {
-                contador.textContent = visibles + ' de ' + productos.length + ' productos';
-            } else {
-                contador.textContent = productos.length + ' productos registrados';
-            }
-        }
-    }
+	async function cargarCatalogos() {
+		const resultados = await Promise.all([
+			API.get('/api/categorias', { query: { tipo: 'PRODUCTO' } }).catch(function () { return []; }),
+			API.get('/api/categorias', { query: { tipo: 'AMBOS' } }).catch(function () { return []; }),
+			API.get('/api/articulos').catch(function () { return []; }),
+			API.get('/api/unidades').catch(function () { return []; })
+		]);
 
-    function conectarBuscador() {
-        const form = $('form-buscar');
-        const input = $('input-buscar');
-        if (input) input.addEventListener('input', aplicarFiltro);
-        if (form) form.addEventListener('submit', function (e) { e.preventDefault(); aplicarFiltro(); });
-    }
+		categorias = lista(resultados[0]).concat(lista(resultados[1]));
+		articulos = lista(resultados[2]);
+		unidades = lista(resultados[3]);
 
-    //---------------------------------------------------------//
-    // Categorias en selects
-    //---------------------------------------------------------//
-    function llenarCategorias(select, valor) {
-        if (!select) return;
+		porArticulo = {};
+		articulos.forEach(function (a) { porArticulo[String(a.id_articulo)] = a; });
 
-        select.innerHTML = '<option value="">Sin categoría</option>'
-            + categorias.map(function (c) {
-                const selected = String(c.id_categoria) === String(valor) ? ' selected' : '';
-                return '<option value="' + esc(c.id_categoria) + '"' + selected + '>' + esc(c.nombre) + '</option>';
-            }).join('');
+		const formAlta = $('form-producto');
+		llenarCategorias(formAlta && formAlta.elements.categoria, '');
+		llenarIngredientes('');
+		llenarUnidades('');
+	}
 
-        if (valor) select.value = String(valor);
-    }
+	//---------------------------------------------------------//
+	// Mostrar / ocultar campos segun el tipo de producto
+	//---------------------------------------------------------//
+	function aplicarTipo(form, tipo) {
+		if (!form) return;
 
-    async function cargarCategorias() {
-        const resultados = await Promise.all([
-            API.get('/api/categorias', { query: { tipo: 'PRODUCTO' } }).catch(function () { return { data: [] }; }),
-            API.get('/api/categorias', { query: { tipo: 'AMBOS' } }).catch(function () { return { data: [] }; })
-        ]);
+		form.querySelectorAll('[data-grupo="receta"]').forEach(function (el) {
+			el.classList.toggle('d-none', !esConReceta(tipo));
+		});
+		form.querySelectorAll('[data-grupo="directo"]').forEach(function (el) {
+			el.classList.toggle('d-none', tipo !== 'DIRECTO');
+		});
+	}
 
-        categorias = (resultados[0].data || []).concat(resultados[1].data || []);
+	function sincronizarSeccion() {
+		const form = $('form-producto');
+		const tipo = form && form.elements.tipo_producto ? form.elements.tipo_producto.value : '';
+		const tarjeta = $('tarjeta-receta');
+		if (tarjeta) tarjeta.classList.toggle('d-none', !esConReceta(tipo) && !idRecetaProducto);
 
-        const form = $('form-producto');
-        if (form && form.elements.categoria) llenarCategorias(form.elements.categoria, '');
-    }
+		const btnGuardar = $('btn-receta-guardar');
+		if (btnGuardar) btnGuardar.disabled = !idRecetaProducto || !puede('update');
+	}
 
-    //---------------------------------------------------------//
-    // Altas
-    //---------------------------------------------------------//
-    function conectarFormulario() {
-        const form = $('form-producto');
-        if (!form) return;
+	function sincronizarPrecioReceta() {
+		const form = $('form-producto');
+		const destino = $('receta-precio');
+		if (!form || !destino || !form.elements.precio_venta) return;
 
-        form.addEventListener('submit', async function (e) {
-            e.preventDefault();
-            e.stopPropagation();
+		destino.value = form.elements.precio_venta.value || 0;
+		actualizarCostos();
+	}
 
-            if (!form.checkValidity()) {
-                form.classList.add('was-validated');
-                return;
-            }
+	function actualizarBotonGuardar() {
+		const btn = $('btn-guardar');
+		const titulo = $('titulo-formulario');
+		const texto = $('texto-guardar');
+		const cancelar = $('btn-cancelar-editar');
 
-            const datos = {
-                action: 'crear',
-                nombre_producto: form.elements.nombre_producto.value.trim(),
-                precio_venta: Number(form.elements.precio_venta.value || 0),
-                stock_minimo: Number(form.elements.stock_minimo.value || 0),
-                descripcion: (form.elements.descripcion_producto.value || '').trim() || null,
-                id_categoria: form.elements.categoria.value || null,
-                tipo_producto: form.elements.tipo_producto.value,
-                disponible: form.elements.disponible.value
-            };
+		if (btn) btn.disabled = !(editandoId ? puede('update') : puede('create'));
+		if (titulo) titulo.innerHTML = editandoId
+			? '<i class="fa-solid fa-edit me-2"></i> Editar Producto'
+			: '<i class="fa-solid fa-plus me-2"></i> Registro de Producto';
+		if (texto) texto.textContent = editandoId ? 'Actualizar Producto' : 'Registrar Producto';
+		if (cancelar) cancelar.classList.toggle('d-none', !editandoId);
+	}
 
-            const btn = form.querySelector('[type="submit"]');
-            const htmlOriginal = btn ? btn.innerHTML : '';
-            if (btn) {
-                btn.disabled = true;
-                btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Guardando...';
-            }
+	function cancelarEdicion() {
+		editandoId = '';
+		idRecetaProducto = '';
+		receta = [];
 
-            try {
-                const r = await API.post('/api/productos', datos);
-                UI.alerta('success', r.message || 'Producto creado correctamente');
-                form.reset();
-                form.classList.remove('was-validated');
-                await cargar();
-            } catch (error) {
-                UI.alerta('danger', error.message);
-            } finally {
-                if (btn) {
-                    btn.disabled = false;
-                    btn.innerHTML = htmlOriginal;
-                }
-            }
-        });
-    }
+		const form = $('form-producto');
+		if (form) {
+			form.reset();
+			form.classList.remove('was-validated');
+		}
 
-    //---------------------------------------------------------//
-    // Editar
-    //---------------------------------------------------------//
-    function conectarEditar() {
-        const modal = $('modal-editar');
-        if (!modal) return;
+		const oculto = $('receta-id-producto');
+		if (oculto) oculto.value = '';
+		const destino = $('receta-producto');
+		if (destino) destino.textContent = 'Producto nuevo';
 
-        modal.addEventListener('show.bs.modal', function (evento) {
-            const boton = evento.relatedTarget;
-            const form = $('form-editar');
-            if (!boton || !form) return;
+		aplicarTipo(form, form && form.elements.tipo_producto ? form.elements.tipo_producto.value : 'PREPARADO');
+		renderReceta();
+		sincronizarSeccion();
+		sincronizarPrecioReceta();
+		actualizarBotonGuardar();
+	}
 
-            const datos = boton.dataset;
-            form.elements.id_producto.value = datos.id || '';
-            form.elements.nombre_producto.value = datos.nombre || '';
-            llenarCategorias(form.elements.categoria, datos.categoria || '');
-            form.elements.precio_venta.value = datos.precioVenta || '';
-            form.elements.stock_minimo.value = datos.stockMinimo || '';
-            form.elements.tipo_producto.value = datos.tipoProducto || 'PREPARADO';
-            form.elements.disponible.value = datos.disponible === 'false' ? 'false' : 'true';
-            form.elements.descripcion.value = datos.descripcion || '';
-        });
+	async function cargarEdicion(id, destino) {
+		const p = porId[String(id)];
+		const form = $('form-producto');
+		if (!p || !form) return;
 
-        const form = $('form-editar');
-        if (!form) return;
+		editandoId = String(p.id_producto || id);
+		form.elements.id_producto.value = editandoId;
+		form.elements.nombre_producto.value = p.nombre_producto || '';
+		form.elements.sku.value = p.sku || '';
+		llenarCategorias(form.elements.categoria, p.id_categoria || '');
+		form.elements.tipo_producto.value = p.tipo_producto || 'PREPARADO';
+		form.elements.precio_venta.value = p.precio_venta || 0;
+		form.elements.stock_minimo.value = p.stock_minimo || 0;
+		form.elements.disponible.value = boolTexto(p.disponible);
+		form.elements.controla_stock_terminado.value = boolTexto(p.controla_stock_terminado);
+		form.elements.descripcion_producto.value = p.descripcion || '';
+		form.classList.remove('was-validated');
+		aplicarTipo(form, form.elements.tipo_producto.value);
+		sincronizarPrecioReceta();
+		actualizarBotonGuardar();
 
-        form.addEventListener('submit', async function (e) {
-            e.preventDefault();
+		await abrirReceta(editandoId, destino !== 'receta');
 
-            const datos = {
-                action: 'editar',
-                id_producto: form.elements.id_producto.value,
-                nombre_producto: form.elements.nombre_producto.value.trim(),
-                precio_venta: Number(form.elements.precio_venta.value || 0),
-                stock_minimo: Number(form.elements.stock_minimo.value || 0),
-                descripcion: (form.elements.descripcion.value || '').trim() || null,
-                id_categoria: form.elements.categoria.value || null,
-                tipo_producto: form.elements.tipo_producto.value,
-                disponible: form.elements.disponible.value
-            };
+		if (destino !== 'receta') {
+			const tarjeta = $('tarjeta-formulario');
+			if (tarjeta && tarjeta.scrollIntoView) {
+				tarjeta.scrollIntoView({ behavior: 'smooth', block: 'start' });
+			}
+		}
+	}
 
-            const btn = form.querySelector('[type="submit"]');
-            const htmlOriginal = btn ? btn.innerHTML : '';
-            if (btn) {
-                btn.disabled = true;
-                btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Guardando...';
-            }
+	//---------------------------------------------------------//
+	// Alta y edicion en un solo formulario
+	//---------------------------------------------------------//
+	function conectarFormulario() {
+		const form = $('form-producto');
+		if (!form) return;
 
-            try {
-                const r = await API.post('/api/productos', datos);
-                UI.alerta('success', r.message || 'Producto actualizado correctamente');
-                const instancia = bootstrap.Modal.getInstance(modal);
-                if (instancia) instancia.hide();
-                await cargar();
-            } catch (error) {
-                UI.alerta('danger', error.message);
-            } finally {
-                if (btn) {
-                    btn.disabled = false;
-                    btn.innerHTML = htmlOriginal;
-                }
-            }
-        });
-    }
+		const tipo = form.elements.tipo_producto;
+		if (tipo) {
+			tipo.addEventListener('change', function () {
+				aplicarTipo(form, tipo.value);
+				sincronizarSeccion();
+			});
+		}
 
-    //---------------------------------------------------------//
-    // Eliminar
-    //---------------------------------------------------------//
-    function conectarEliminar() {
-        const modal = $('modal-eliminar');
-        if (!modal) return;
+		if (form.elements.precio_venta) {
+			form.elements.precio_venta.addEventListener('input', sincronizarPrecioReceta);
+		}
 
-        modal.addEventListener('show.bs.modal', function (evento) {
-            const boton = evento.relatedTarget;
-            if (!boton) return;
+		const limpiar = $('btn-limpiar');
+		if (limpiar) limpiar.addEventListener('click', cancelarEdicion);
+		const cancelar = $('btn-cancelar-editar');
+		if (cancelar) cancelar.addEventListener('click', cancelarEdicion);
 
-            const destino = $('nombre-a-eliminar');
-            if (destino) destino.textContent = boton.dataset.nombre || '';
+		form.addEventListener('submit', async function (e) {
+			e.preventDefault();
+			e.stopPropagation();
+			UI.limpiarAlertas();
 
-            const form = $('form-eliminar');
-            if (form) form.elements.id_producto.value = boton.dataset.id || '';
-        });
+			if (!form.checkValidity()) {
+				form.classList.add('was-validated');
+				return;
+			}
 
-        const form = $('form-eliminar');
-        if (!form) return;
+			const id = editandoId || form.elements.id_producto.value;
+			const datos = {
+				action: id ? 'editar' : 'crear',
+				nombre_producto: form.elements.nombre_producto.value.trim(),
+				sku: (form.elements.sku.value || '').trim() || null,
+				precio_venta: Number(form.elements.precio_venta.value || 0),
+				stock_minimo: Number(form.elements.stock_minimo.value || 0),
+				descripcion: (form.elements.descripcion_producto.value || '').trim() || null,
+				id_categoria: form.elements.categoria.value || null,
+				tipo_producto: form.elements.tipo_producto.value,
+				disponible: form.elements.disponible.value === 'true',
+				controla_stock_terminado: form.elements.controla_stock_terminado.value === 'true'
+			};
+			if (id) datos.id_producto = id;
 
-        form.addEventListener('submit', async function (e) {
-            e.preventDefault();
+			const btn = form.querySelector('[type="submit"]');
+			const htmlOriginal = btn ? btn.innerHTML : '';
+			if (btn) {
+				btn.disabled = true;
+				btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Guardando...';
+			}
 
-            const id = form.elements.id_producto.value;
-            const btn = form.querySelector('[type="submit"]');
-            const htmlOriginal = btn ? btn.innerHTML : '';
-            if (btn) {
-                btn.disabled = true;
-                btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Eliminando...';
-            }
+			try {
+				const r = await API.post('/api/productos', datos);
+				const idFinal = id || (r && r.data && r.data.id_producto) || (r && r.id_producto);
+				const guardarRecetaLineas = id
+					? String(idRecetaProducto) === String(id)
+					: esConReceta(datos.tipo_producto) && receta.length > 0;
 
-            try {
-                const r = await API.post('/api/productos', {
-                    action: 'eliminar',
-                    id_producto: id
-                });
+				if (idFinal && guardarRecetaLineas) {
+					try {
+						await guardarReceta(idFinal);
+					} catch (errorReceta) {
+						UI.alerta('warning', 'Producto guardado, pero no se pudo guardar la receta: ' + errorReceta.message);
+					}
+				}
 
-                UI.alerta('success', r.message || 'Producto eliminado correctamente');
-                const instancia = bootstrap.Modal.getInstance(modal);
-                if (instancia) instancia.hide();
-                await cargar();
-            } catch (error) {
-                UI.alerta('danger', error.message);
-            } finally {
-                if (btn) {
-                    btn.disabled = false;
-                    btn.innerHTML = htmlOriginal;
-                }
-            }
-        });
-    }
+				UI.alerta('success', r.message || (id ? 'Producto actualizado correctamente' : 'Producto creado correctamente'));
+				cancelarEdicion();
+				await cargar();
+			} catch (error) {
+				UI.alerta('danger', error.message);
+			} finally {
+				if (btn) {
+					btn.innerHTML = '<i class="fas fa-save me-2"></i>'
+						+ '<span class="d-none d-sm-inline" id="texto-guardar">Registrar Producto</span>';
+				}
+				actualizarBotonGuardar();
+			}
+		});
+	}
 
-    //---------------------------------------------------------//
-    // Carga principal
-    //---------------------------------------------------------//
-    async function cargar() {
-        const cuerpo = $('tbody-productos');
-        if (cuerpo) {
-            cuerpo.innerHTML = UI.estadoTabla(
-                'Cargando productos...', '', 'fa-solid fa-spinner fa-spin'
-            );
-        }
+	//---------------------------------------------------------//
+	// Eliminar
+	//---------------------------------------------------------//
+	function conectarEliminar() {
+		const modal = $('modal-eliminar');
+		if (!modal) return;
 
-        try {
-            const r = await API.get('/api/productos');
-            productos = Array.isArray(r.data) ? r.data : [];
-        } catch (error) {
-            productos = [];
-            if (cuerpo) {
-                cuerpo.innerHTML = UI.estadoTabla(
-                    'No se pudieron cargar los productos', error.message, 'fa-solid fa-triangle-exclamation'
-                );
-            }
-            UI.alerta('danger', 'Error al cargar productos: ' + error.message);
-            return;
-        }
+		modal.addEventListener('show.bs.modal', function (evento) {
+			const boton = evento.relatedTarget;
+			if (!boton || !boton.dataset.id) return;
 
-        render();
-    }
+			const p = porId[String(boton.dataset.id)];
+			const destino = $('nombre-a-eliminar');
+			if (destino) destino.textContent = p ? (p.nombre_producto || '') : '';
 
-    //---------------------------------------------------------//
-    Layout.ready.then(async function () {
-        conectarBuscador();
-        conectarFormulario();
-        conectarEditar();
-        conectarEliminar();
-        await cargarCategorias().catch(function () {});
-        await cargar();
-    });
+			const form = $('form-eliminar');
+			if (form) form.elements.id_producto.value = boton.dataset.id;
+		});
+
+		const form = $('form-eliminar');
+		if (!form) return;
+
+		form.addEventListener('submit', async function (e) {
+			e.preventDefault();
+
+			const id = form.elements.id_producto.value;
+			const btn = form.querySelector('[type="submit"]');
+			const htmlOriginal = btn ? btn.innerHTML : '';
+			if (btn) {
+				btn.disabled = true;
+				btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Eliminando...';
+			}
+
+			try {
+				const r = await API.post('/api/productos', {
+					action: 'eliminar',
+					id_producto: id
+				});
+
+				UI.alerta('success', r.message || 'Producto eliminado correctamente');
+				const instancia = bootstrap.Modal.getInstance(modal);
+				if (instancia) instancia.hide();
+				await cargar();
+			} catch (error) {
+				UI.alerta('danger', error.message);
+			} finally {
+				if (btn) {
+					btn.disabled = false;
+					btn.innerHTML = htmlOriginal;
+				}
+			}
+		});
+	}
+
+	//---------------------------------------------------------//
+	// Receta: costos en vivo con factor de unidades y merma
+	//---------------------------------------------------------//
+	function nombreArticulo(linea) {
+		const a = porArticulo[String(linea.id_articulo)];
+		if (a) return a.nombre_articulo || ('Insumo #' + linea.id_articulo);
+		if (linea.articulos && linea.articulos.nombre_articulo) return linea.articulos.nombre_articulo;
+		return 'Insumo #' + (linea.id_articulo || '?');
+	}
+
+	function unidadPorId(idUnidad) {
+		return unidades.find(function (u) { return String(u.id_unidad) === String(idUnidad); });
+	}
+
+	function factorUnidad(idUnidad) {
+		const u = unidadPorId(idUnidad);
+		return Number(u && u.factor_a_base) || 1;
+	}
+
+	function costoLinea(linea) {
+		const articulo = porArticulo[String(linea.id_articulo)];
+		const costoArticulo = articulo
+			? articulo.costo_promedio
+			: (linea.articulos && linea.articulos.costo_promedio);
+		const costo = Number(costoArticulo) || 0;
+		const cantidad = Number(linea.cantidad_requerida) || 0;
+		const merma = Number(linea.porcentaje_merma) || 0;
+
+		if (merma >= 100) return 0;
+		return (cantidad * factorUnidad(linea.id_unidad) * costo) / (1 - merma / 100);
+	}
+
+	function costoReceta() {
+		return receta.reduce(function (total, linea) { return total + costoLinea(linea); }, 0);
+	}
+
+	function actualizarCostos() {
+		const campoPrecio = $('receta-precio');
+		const precio = Number(campoPrecio && campoPrecio.value) || 0;
+		const costo = costoReceta();
+		const margen = precio - costo;
+		const porcentaje = precio > 0 ? (margen / precio) * 100 : 0;
+
+		const elCosto = $('costo-total');
+		const elMargen = $('margen-total');
+		const elPct = $('margen-pct');
+		const aviso = $('aviso-margen');
+		const limite = $('limite-margen');
+
+		if (limite) limite.textContent = MARGEN_MINIMO + ' %';
+		if (elCosto) elCosto.textContent = pesos(costo);
+		if (elMargen) elMargen.textContent = pesos(margen);
+		if (elPct) elPct.textContent = nf.format(Math.round(porcentaje * 10) / 10) + ' %';
+		if (aviso) aviso.classList.toggle('d-none', !(precio > 0 && porcentaje < MARGEN_MINIMO));
+
+		receta.forEach(function (linea, indice) {
+			const celda = document.querySelector('#tbody-receta [data-costo="' + indice + '"]');
+			if (celda) celda.textContent = pesos(costoLinea(linea));
+		});
+	}
+
+	function normalizarLinea(linea) {
+		const idArticulo = linea.id_articulo;
+		const articulo = porArticulo[String(idArticulo)];
+		return {
+			id_detalle_producto: linea.id_detalle_producto || null,
+			id_articulo: idArticulo,
+			cantidad_requerida: Number(linea.cantidad_requerida) || 0,
+			id_unidad: linea.id_unidad || (articulo && articulo.id_unidad) || '',
+			porcentaje_merma: Number(linea.porcentaje_merma) || 0,
+			articulos: linea.articulos || null
+		};
+	}
+
+	function renderReceta() {
+		const cuerpo = $('tbody-receta');
+		if (!cuerpo) return;
+
+		if (!receta.length) {
+			cuerpo.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-3">Sin ingredientes en la receta.</td></tr>';
+		} else {
+			cuerpo.innerHTML = receta.map(function (linea, indice) {
+				const unidad = unidadPorId(linea.id_unidad);
+				const opcionesUnidad = unidades.map(function (u) {
+					const selected = String(u.id_unidad) === String(linea.id_unidad) ? ' selected' : '';
+					return '<option value="' + esc(u.id_unidad) + '"' + selected + '>'
+						+ esc(u.abreviatura || u.nombre) + '</option>';
+				}).join('');
+
+				return '<tr data-indice="' + indice + '">'
+					+ '<td class="fw-semibold">' + esc(nombreArticulo(linea))
+					+ (unidad ? '<small class="d-block text-muted">' + esc(unidad.nombre) + '</small>' : '') + '</td>'
+					+ '<td><input type="number" class="form-control form-control-sm text-center linea-cantidad"'
+					+ ' data-indice="' + indice + '" min="0" step="0.01" value="' + esc(linea.cantidad_requerida) + '"></td>'
+					+ '<td><select class="form-select form-select-sm linea-unidad" data-indice="' + indice + '">'
+					+ opcionesUnidad + '</select></td>'
+					+ '<td><input type="number" class="form-control form-control-sm text-center linea-merma"'
+					+ ' data-indice="' + indice + '" min="0" max="99" step="0.1" value="' + esc(linea.porcentaje_merma) + '"></td>'
+					+ '<td class="text-end fw-semibold" data-costo="' + indice + '">' + pesos(costoLinea(linea)) + '</td>'
+					+ '<td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger"'
+					+ ' data-quitar="' + indice + '" title="Quitar línea" data-permiso="update">'
+					+ '<i class="fas fa-trash"></i></button></td>'
+					+ '</tr>';
+			}).join('');
+
+			aplicarPermisos();
+		}
+
+		actualizarCostos();
+	}
+
+	function agregarLinea() {
+		const selectInsumo = $('receta-ingrediente');
+		const campoCantidad = $('receta-cantidad');
+		const selectUnidad = $('receta-unidad');
+		const campoMerma = $('receta-merma');
+		if (!selectInsumo || !campoCantidad || !selectUnidad || !campoMerma) return;
+
+		const idArticulo = selectInsumo.value;
+		const cantidad = Number(campoCantidad.value);
+		const merma = Number(campoMerma.value);
+
+		if (!idArticulo) {
+			UI.alerta('warning', 'Selecciona un insumo para la receta.');
+			return;
+		}
+		if (!(cantidad > 0)) {
+			UI.alerta('warning', 'La cantidad debe ser mayor que cero.');
+			return;
+		}
+		if (!isFinite(merma) || merma < 0 || merma >= 100) {
+			UI.alerta('warning', 'La merma debe estar entre 0 y 99 %.');
+			return;
+		}
+
+		const articulo = porArticulo[String(idArticulo)];
+		receta.push({
+			id_articulo: idArticulo,
+			cantidad_requerida: cantidad,
+			id_unidad: selectUnidad.value || (articulo && articulo.id_unidad) || '',
+			porcentaje_merma: merma
+		});
+
+		campoCantidad.value = '1';
+		renderReceta();
+	}
+
+	async function abrirReceta(id, desplazar) {
+		const p = porId[String(id)] || null;
+		idRecetaProducto = String(id);
+
+		const oculto = $('receta-id-producto');
+		if (oculto) oculto.value = idRecetaProducto;
+
+		const destino = $('receta-producto');
+		if (destino) destino.textContent = p ? (p.nombre_producto || ('Producto #' + id)) : ('Producto #' + id);
+
+		sincronizarPrecioReceta();
+
+		const form = $('form-producto');
+		if (form && p && p.tipo_producto) {
+			form.elements.tipo_producto.value = p.tipo_producto;
+			aplicarTipo(form, p.tipo_producto);
+		}
+		sincronizarSeccion();
+
+		try {
+			if (p && Array.isArray(p.receta)) {
+				receta = p.receta.map(normalizarLinea);
+			} else {
+				const r = await API.post('/api/productos', {
+					action: 'receta_obtener',
+					id_producto: id
+				});
+				let lineas = lista(r);
+				if (!lineas.length && r && Array.isArray(r.receta)) lineas = r.receta;
+				receta = lineas.map(normalizarLinea);
+			}
+		} catch (error) {
+			receta = [];
+			UI.alerta('danger', 'No se pudo cargar la receta: ' + error.message);
+		}
+
+		renderReceta();
+
+		if (desplazar !== false) {
+			const tarjeta = $('tarjeta-receta');
+			if (tarjeta && tarjeta.scrollIntoView) {
+				tarjeta.scrollIntoView({ behavior: 'smooth', block: 'start' });
+			}
+		}
+	}
+
+	function guardarReceta(id) {
+		const lineas = receta.map(function (linea) {
+			return {
+				id_articulo: linea.id_articulo,
+				cantidad_requerida: Number(linea.cantidad_requerida) || 0,
+				id_unidad: linea.id_unidad || null,
+				porcentaje_merma: Number(linea.porcentaje_merma) || 0
+			};
+		});
+
+		return API.post('/api/productos', {
+			action: 'receta_guardar',
+			id_producto: id,
+			receta: lineas
+		});
+	}
+
+	async function recalcularCostos() {
+		const btn = $('btn-recalcular');
+		const htmlOriginal = btn ? btn.innerHTML : '';
+		if (btn) {
+			btn.disabled = true;
+			btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Recalculando...';
+		}
+
+		try {
+			const r = await API.post('/api/productos', { action: 'recalcular_costos' });
+			const resultado = r && r.data ? r.data : r;
+			const actualizados = resultado && resultado.actualizados !== undefined ? resultado.actualizados : null;
+			UI.alerta('success', 'Costos recalculados'
+				+ (actualizados !== null ? ': ' + actualizados + ' productos actualizados.' : '.'));
+			await cargar();
+		} catch (error) {
+			UI.alerta('danger', error.message);
+		} finally {
+			if (btn) {
+				btn.disabled = false;
+				btn.innerHTML = htmlOriginal;
+			}
+		}
+	}
+
+	function conectarReceta() {
+		const selectInsumo = $('receta-ingrediente');
+		if (selectInsumo) {
+			selectInsumo.addEventListener('change', function () {
+				const articulo = porArticulo[String(selectInsumo.value)];
+				if (articulo && articulo.id_unidad) llenarUnidades(articulo.id_unidad);
+			});
+		}
+
+		const botonAgregar = $('btn-receta-agregar');
+		if (botonAgregar) botonAgregar.addEventListener('click', agregarLinea);
+
+		const campoPrecio = $('receta-precio');
+		if (campoPrecio) campoPrecio.addEventListener('input', actualizarCostos);
+
+		const cuerpo = $('tbody-receta');
+		if (cuerpo) {
+			function editarLinea(e) {
+				const destino = e.target;
+				const indice = Number(destino.dataset.indice);
+				if (!destino.dataset.indice || !receta[indice]) return;
+
+				if (destino.classList.contains('linea-cantidad')) {
+					receta[indice].cantidad_requerida = Number(destino.value) || 0;
+				} else if (destino.classList.contains('linea-merma')) {
+					receta[indice].porcentaje_merma = Number(destino.value) || 0;
+				} else if (destino.classList.contains('linea-unidad')) {
+					receta[indice].id_unidad = destino.value;
+				} else {
+					return;
+				}
+				actualizarCostos();
+			}
+
+			cuerpo.addEventListener('input', editarLinea);
+			cuerpo.addEventListener('change', editarLinea);
+
+			cuerpo.addEventListener('click', function (e) {
+				const boton = e.target.closest('[data-quitar]');
+				if (!boton) return;
+				const indice = Number(boton.dataset.quitar);
+				if (!isFinite(indice) || !receta[indice]) return;
+				receta.splice(indice, 1);
+				renderReceta();
+			});
+		}
+
+		const botonGuardar = $('btn-receta-guardar');
+		if (botonGuardar) {
+			botonGuardar.addEventListener('click', async function () {
+				if (!idRecetaProducto) {
+					UI.alerta('warning', 'Primero registra el producto para guardar su receta.');
+					return;
+				}
+
+				const htmlOriginal = botonGuardar.innerHTML;
+				botonGuardar.disabled = true;
+				botonGuardar.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Guardando...';
+
+				try {
+					const r = await guardarReceta(idRecetaProducto);
+					UI.alerta('success', r.message || 'Receta guardada correctamente');
+					await cargar();
+				} catch (error) {
+					UI.alerta('danger', error.message);
+				} finally {
+					botonGuardar.disabled = false;
+					botonGuardar.innerHTML = htmlOriginal;
+					sincronizarSeccion();
+				}
+			});
+		}
+
+		const botonRecalcular = $('btn-recalcular');
+		if (botonRecalcular) botonRecalcular.addEventListener('click', recalcularCostos);
+	}
+
+	//---------------------------------------------------------//
+	// Carga principal
+	//---------------------------------------------------------//
+	async function cargar() {
+		try {
+			const r = await API.get('/api/productos');
+			productos = lista(r);
+		} catch (error) {
+			productos = [];
+			porId = {};
+			UI.alerta('danger', 'Error al cargar productos: ' + error.message);
+			return;
+		}
+
+		porId = {};
+		productos.forEach(function (p) { porId[String(p.id_producto)] = p; });
+	}
+
+	//---------------------------------------------------------//
+	Layout.ready.then(async function () {
+		aplicarPermisos();
+
+		const form = $('form-producto');
+		aplicarTipo(form, form && form.elements.tipo_producto ? form.elements.tipo_producto.value : 'PREPARADO');
+
+		conectarFormulario();
+		conectarEliminar();
+		conectarReceta();
+
+		actualizarBotonGuardar();
+		sincronizarSeccion();
+		sincronizarPrecioReceta();
+		renderReceta();
+
+		await cargarCatalogos().catch(function () {});
+		renderReceta();
+		await cargar();
+
+		const parametros = new URLSearchParams(window.location.search);
+		const idEditar = parametros.get('editar');
+		const destino = parametros.get('destino') || 'formulario';
+		if (idEditar) {
+			await cargarEdicion(idEditar, destino);
+		} else if (destino === 'receta') {
+			const tarjeta = $('tarjeta-receta');
+			if (tarjeta && tarjeta.scrollIntoView) {
+				tarjeta.scrollIntoView({ behavior: 'smooth', block: 'start' });
+			}
+		}
+	});
 
 })();

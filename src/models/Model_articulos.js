@@ -282,4 +282,120 @@ export class Articulo
 
         return data || [];
     }
+
+    //------------------------------
+    // Kardex con saldo acumulado
+    //------------------------------
+    async obtenerKardex(filtros = {})
+    {
+        const limpios = {};
+
+        for (const campo of ['id_articulo', 'id_producto', 'id_lote', 'referencia_tipo', 'referencia_id'])
+        {
+            if (filtros[campo] !== undefined && filtros[campo] !== null && String(filtros[campo]).trim() !== '')
+            {
+                limpios[campo] = filtros[campo];
+            }
+        }
+
+        const orden = { columna: 'fecha_movimiento', ascendente: true };
+        const seleccion = '*, articulos(nombre_articulo), productos(nombre_producto)';
+        let { data, error } = await this.db.consultar('movimientos_inventario', limpios, orden, 1000, seleccion);
+
+        if (error)
+        {
+            const reintento = await this.db.consultar('movimientos_inventario', limpios, orden, 1000, '*');
+
+            if (reintento.error)
+            {
+                console.error('[Model Articulos] Error al consultar kardex:', reintento.error.message);
+                return { movimientos: [], saldo_inicial: 0 };
+            }
+
+            data = reintento.data || [];
+        }
+
+        //Los filtros de fecha y tipo se aplican aqui: Supabase.consultar solo hace eq
+        const desde = filtros.desde ? String(filtros.desde).slice(0, 10) : null;
+        const hasta = filtros.hasta ? String(filtros.hasta).slice(0, 10) : null;
+        const tipos = filtros.tipo
+            ? String(filtros.tipo).split(',').map((valor) => valor.trim().toUpperCase()).filter(Boolean)
+            : [];
+
+        const movimientos = (data || [])
+            .filter((fila) => !fila.fecha_eliminacion)
+            .filter((fila) =>
+            {
+                const fecha = String(fila.fecha_movimiento || '').slice(0, 10);
+
+                if (desde && fecha < desde) return false;
+                if (hasta && fecha > hasta) return false;
+                if (tipos.length && !tipos.includes(String(fila.tipo_movimiento).toUpperCase())) return false;
+
+                return true;
+            })
+            .sort((a, b) =>
+            {
+                const fechaA = String(a.fecha_movimiento || '');
+                const fechaB = String(b.fecha_movimiento || '');
+
+                return fechaA.localeCompare(fechaB) || (Number(a.id_movimiento) - Number(b.id_movimiento));
+            });
+
+        //Entradas suman al saldo; el resto de tipos lo descuentan
+        const entradas = new Set([
+            'COMPRA',
+            'AJUSTE_ENTRADA',
+            'DEVOLUCION',
+            'CANCELACION',
+            'TRASLADO_ENTRADA'
+        ]);
+
+        let saldo = 0;
+
+        const resultado = movimientos.map((fila) =>
+        {
+            const cantidad = Number(fila.cantidad) || 0;
+            const costoUnitario = Number(fila.costo_unitario) || 0;
+            saldo += entradas.has(String(fila.tipo_movimiento).toUpperCase()) ? cantidad : -cantidad;
+
+            const referenciaId = fila.referencia_id ?? fila.id_lote ?? fila.id_movimiento;
+
+            return {
+                ...fila,
+                saldo_acumulado: Number(saldo.toFixed(4)),
+                costo_total: Number((cantidad * costoUnitario).toFixed(4)),
+                referencia: `${String(fila.tipo_movimiento || 'MOVIMIENTO').toUpperCase()}#${referenciaId}`
+            };
+        });
+
+        //El saldo inicial se infiere del stock actual menos el neto del periodo consultado
+        let stockActual = 0;
+
+        if (filtros.id_articulo)
+        {
+            const consulta = await this.db.consultarUno(
+                'articulos',
+                { id_articulo: filtros.id_articulo },
+                'stock_actual'
+            );
+
+            stockActual = Number(consulta.data?.stock_actual) || 0;
+        }
+        else if (filtros.id_producto)
+        {
+            const consulta = await this.db.consultarUno(
+                'productos',
+                { id_producto: filtros.id_producto },
+                'stock_actual'
+            );
+
+            stockActual = Number(consulta.data?.stock_actual) || 0;
+        }
+
+        return {
+            movimientos: resultado,
+            saldo_inicial: Number((stockActual - saldo).toFixed(4))
+        };
+    }
 }

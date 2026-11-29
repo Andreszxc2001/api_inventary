@@ -1,6 +1,6 @@
 /**
  * ============================================================
- *  API INVENTARIO - Cliente HTTP
+ *  NOVENTRA - Cliente HTTP
  * ============================================================
  *  Centraliza todo lo que el front necesita para hablar con el
  *  Worker: la API Key, el token de sesion, el parseo de JSON y
@@ -124,49 +124,59 @@
         if (token) headers['Authorization'] = 'Bearer ' + token;
 
         // El Worker solo parsea el body si es application/json
+        // FormData maneja su propio Content-Type con boundary
         let body;
         if (opciones.body && metodo !== 'GET' && metodo !== 'HEAD') {
-            headers['Content-Type'] = 'application/json';
-            body = JSON.stringify(opciones.body);
+            if (opciones.esFormData) {
+                body = opciones.body;
+            } else {
+                headers['Content-Type'] = 'application/json';
+                body = JSON.stringify(opciones.body);
+            }
         }
 
-        let respuesta;
+        const usarCarga = opciones.cargando === true && !opciones.sinCarga;
+        if (usarCarga) UI.iniciarCarga();
+
         try {
-            respuesta = await fetch(url, {
-                method: metodo,
-                headers: headers,
-                body: body,
-                credentials: 'same-origin'
-            });
-        } catch (e) {
-            throw new ApiError('No se pudo conectar con el servidor. Verifica que el Worker este corriendo.', 0, null);
-        }
-
-        // Texto vacio (204, etc.)
-        const texto = await respuesta.text();
-        let cuerpo = null;
-        if (texto) {
+            let respuesta;
             try {
-                cuerpo = JSON.parse(texto);
+                respuesta = await fetch(url, {
+                    method: metodo,
+                    headers: headers,
+                    body: body,
+                    credentials: 'same-origin'
+                });
             } catch (e) {
-                cuerpo = { error: texto };
-            }
-        }
-
-        if (!respuesta.ok) {
-            const mensaje = (cuerpo && (cuerpo.error || cuerpo.message))
-                || 'Error ' + respuesta.status;
-
-            // Sesion expirada o sin permisos de token
-            if (respuesta.status === 401 && !opciones.sinToken) {
-                Sesion.limpiar();
-                redirigirLogin();
+                throw new ApiError('No se pudo conectar con el servidor. Verifica que el Worker este corriendo.', 0, null);
             }
 
-            throw new ApiError(mensaje, respuesta.status, cuerpo);
-        }
+            const texto = await respuesta.text();
+            let cuerpo = null;
+            if (texto) {
+                try {
+                    cuerpo = JSON.parse(texto);
+                } catch (e) {
+                    cuerpo = { error: texto };
+                }
+            }
 
-        return cuerpo;
+            if (!respuesta.ok) {
+                const mensaje = (cuerpo && (cuerpo.error || cuerpo.message))
+                    || 'Error ' + respuesta.status;
+
+                if (respuesta.status === 401 && !opciones.sinToken) {
+                    Sesion.limpiar();
+                    redirigirLogin();
+                }
+
+                throw new ApiError(mensaje, respuesta.status, cuerpo);
+            }
+
+            return cuerpo;
+        } finally {
+            if (usarCarga) UI.finalizarCarga();
+        }
     }
 
     function redirigirLogin() {
@@ -191,7 +201,12 @@
         },
 
         post(ruta, body, opciones) {
-            return peticion(ruta, Object.assign({}, opciones, { method: 'POST', body: body || {} }));
+            const esFormData = body instanceof FormData;
+            return peticion(ruta, Object.assign({}, opciones, { 
+                method: 'POST', 
+                body: body || {},
+                esFormData: esFormData
+            }));
         },
 
         //--------------------------------------------------//
@@ -284,6 +299,74 @@
                 document.body.appendChild(cont);
             }
             return cont;
+        },
+
+        _carga: { activas: 0, temporizador: null, ocultarTemporizador: null, visible: false },
+
+        _contenedorCarga() {
+            let caja = document.getElementById('ui-loader');
+            if (!caja) {
+                caja = document.createElement('div');
+                caja.id = 'ui-loader';
+                caja.className = 'ui-loader d-none';
+                caja.setAttribute('role', 'status');
+                caja.setAttribute('aria-live', 'polite');
+                caja.setAttribute('aria-hidden', 'true');
+                caja.innerHTML =
+                    '<div class="ui-loader-card">'
+                    + '  <div class="ui-loader-spinner"><i class="fa-solid fa-circle-notch fa-spin"></i></div>'
+                    + '  <div class="ui-loader-copy">'
+                    + '    <strong data-ui-loader-texto>Cargando…</strong>'
+                    + '    <span>Por favor espera</span>'
+                    + '  </div>'
+                    + '</div>';
+                document.body.appendChild(caja);
+            }
+            return caja;
+        },
+
+        mostrarCargando(texto) {
+            const caja = this._contenedorCarga();
+            const etiqueta = caja.querySelector('[data-ui-loader-texto]');
+            if (etiqueta) etiqueta.textContent = texto || 'Cargando…';
+            caja.classList.remove('d-none');
+            caja.setAttribute('aria-hidden', 'false');
+            this._carga.visible = true;
+        },
+
+        ocultarCargando() {
+            const caja = document.getElementById('ui-loader');
+            if (caja) {
+                caja.classList.add('d-none');
+                caja.setAttribute('aria-hidden', 'true');
+            }
+            this._carga.visible = false;
+        },
+
+        iniciarCarga(texto) {
+            this._carga.activas += 1;
+            clearTimeout(this._carga.ocultarTemporizador);
+            clearTimeout(this._carga.temporizador);
+            const mensaje = texto || 'Cargando…';
+
+            if (this._carga.visible) {
+                this.mostrarCargando(mensaje);
+                return;
+            }
+
+            this._carga.temporizador = setTimeout(() => {
+                if (this._carga.activas > 0) this.mostrarCargando(mensaje);
+            }, 220);
+        },
+
+        finalizarCarga() {
+            this._carga.activas = Math.max(0, this._carga.activas - 1);
+            if (this._carga.activas > 0) return;
+
+            clearTimeout(this._carga.temporizador);
+            this._carga.ocultarTemporizador = setTimeout(() => {
+                if (this._carga.activas === 0) this.ocultarCargando();
+            }, 400);
         },
 
         // --------------------------------------------------//
@@ -383,6 +466,14 @@
 
         // Contenido estandar para el <tbody> de una tabla
         estadoTabla(mensaje, texto, icono) {
+            if (/cargando/i.test(String(mensaje || ''))) {
+                return '<tr><td colspan="100" class="table-state table-state-loading">' +
+                    '<span class="skeleton-line"></span>' +
+                    '<span class="skeleton-line short"></span>' +
+                    '<span class="skeleton-line"></span>' +
+                    '</td></tr>';
+            }
+
             return '<tr><td colspan="100" class="table-state">' +
                 '<i class="' + (icono || 'fa-solid fa-inbox') + '"></i>' +
                 '<span class="table-state-title">' + this.esc(mensaje) + '</span>' +

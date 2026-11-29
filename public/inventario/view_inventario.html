@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta content="width=device-width, initial-scale=1.0" name="viewport">
-  <title>Inventario | API Inventario</title>
+  <title>Inventario | Noventra</title>
 
   <link rel="icon" type="image/png" sizes="32x32" href="../assets/img/favicon/favicon-32x32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="../assets/img/favicon/apple-icon-180x180.png">
@@ -41,8 +41,8 @@
             <div class="card-body d-flex align-items-center gap-3">
               <div class="stat-icon bg-primary"><i class="fas fa-box-open"></i></div>
               <div>
-                <h6 class="stat-value" id="m-productos">8</h6>
-                <p class="stat-label">Productos</p>
+                <h6 class="stat-value" id="m-productos">&mdash;</h6>
+                <p class="stat-label">Artículos</p>
               </div>
             </div>
           </div>
@@ -53,7 +53,7 @@
             <div class="card-body d-flex align-items-center gap-3">
               <div class="stat-icon bg-success"><i class="fas fa-circle-check"></i></div>
               <div>
-                <h6 class="stat-value" id="m-stock-ok">6</h6>
+                <h6 class="stat-value" id="m-stock-ok">&mdash;</h6>
                 <p class="stat-label">Con stock OK</p>
               </div>
             </div>
@@ -65,7 +65,7 @@
             <div class="card-body d-flex align-items-center gap-3">
               <div class="stat-icon bg-warning"><i class="fas fa-triangle-exclamation"></i></div>
               <div>
-                <h6 class="stat-value" id="m-stock-bajo">1</h6>
+                <h6 class="stat-value" id="m-stock-bajo">&mdash;</h6>
                 <p class="stat-label">Stock bajo</p>
               </div>
             </div>
@@ -77,7 +77,7 @@
             <div class="card-body d-flex align-items-center gap-3">
               <div class="stat-icon bg-danger"><i class="fas fa-circle-xmark"></i></div>
               <div>
-                <h6 class="stat-value" id="m-agotados">1</h6>
+                <h6 class="stat-value" id="m-agotados">&mdash;</h6>
                 <p class="stat-label">Agotados</p>
               </div>
             </div>
@@ -86,276 +86,457 @@
       </div>
     </section>
 
-    <!-- ================= Listado ================= -->
+    <!-- ================= Modulos del inventario ================= -->
     <section class="section">
       <div class="card">
+        <div class="card-header bg-white border-bottom-0 pt-3 px-3">
+          <ul class="nav nav-tabs card-header-tabs" id="tabs-inventario" role="tablist">
+            <li class="nav-item" role="presentation">
+              <button class="nav-link active" id="tab-articulos" data-bs-toggle="tab" data-bs-target="#pane-articulos"
+                      type="button" role="tab" aria-controls="pane-articulos" aria-selected="true">
+                <i class="fas fa-boxes-stacked me-1"></i> Artículos
+              </button>
+            </li>
+            <li class="nav-item" role="presentation">
+              <button class="nav-link" id="tab-categorias" data-bs-toggle="tab" data-bs-target="#pane-categorias"
+                      type="button" role="tab" aria-controls="pane-categorias" aria-selected="false">
+                <i class="fas fa-tags me-1"></i> Categorías
+              </button>
+            </li>
+            <li class="nav-item" role="presentation">
+              <button class="nav-link" id="tab-unidades" data-bs-toggle="tab" data-bs-target="#pane-unidades"
+                      type="button" role="tab" aria-controls="pane-unidades" aria-selected="false">
+                <i class="fas fa-ruler-combined me-1"></i> Unidades
+              </button>
+            </li>
+            <li class="nav-item" role="presentation">
+              <button class="nav-link" id="tab-lotes" data-bs-toggle="tab" data-bs-target="#pane-lotes"
+                      type="button" role="tab" aria-controls="pane-lotes" aria-selected="false">
+                <i class="fas fa-layer-group me-1"></i> Lotes
+              </button>
+            </li>
+            <li class="nav-item" role="presentation">
+              <button class="nav-link" id="tab-kardex" data-bs-toggle="tab" data-bs-target="#pane-kardex"
+                      type="button" role="tab" aria-controls="pane-kardex" aria-selected="false">
+                <i class="fas fa-right-left me-1"></i> Kardex
+              </button>
+            </li>
+            <li class="nav-item" role="presentation">
+              <button class="nav-link" id="tab-alertas" data-bs-toggle="tab" data-bs-target="#pane-alertas"
+                      type="button" role="tab" aria-controls="pane-alertas" aria-selected="false">
+                <i class="fas fa-triangle-exclamation me-1"></i> Alertas
+              </button>
+            </li>
+            <li class="nav-item" role="presentation">
+              <button class="nav-link" id="tab-conteo" data-bs-toggle="tab" data-bs-target="#pane-conteo"
+                      type="button" role="tab" aria-controls="pane-conteo" aria-selected="false">
+                <i class="fas fa-clipboard-check me-1"></i> Conteo físico
+              </button>
+            </li>
+          </ul>
+        </div>
+
         <div class="card-body">
-          <div class="row align-items-center mb-3">
-            <div class="col-12 col-md-7">
-              <h5 class="card-title mb-0">
-                <i class="fas fa-warehouse me-2"></i> Existencias
-                <small class="text-muted d-block d-sm-inline" id="contador">8 productos en inventario</small>
-              </h5>
-            </div>
-            <div class="col-12 col-md-5 mt-2 mt-md-0">
-              <div class="d-flex gap-2">
-                <form id="form-buscar" class="d-flex flex-fill">
-                  <div class="input-group">
-                    <input type="search" class="form-control" placeholder="Buscar producto..." id="input-buscar">
-                    <button class="btn btn-primary" type="submit"><i class="fas fa-search"></i></button>
+          <div class="tab-content" id="contenido-inventario">
+
+            <!-- ================= Articulos ================= -->
+            <div class="tab-pane fade show active" id="pane-articulos" role="tabpanel" aria-labelledby="tab-articulos">
+              <div class="row align-items-center mb-3">
+                <div class="col-12 col-md-6">
+                  <h5 class="card-title mb-0">
+                    <i class="fas fa-boxes-stacked me-2"></i> Artículos
+                    <small class="text-muted d-block d-sm-inline" id="contador-articulos">Cargando...</small>
+                  </h5>
+                </div>
+                <div class="col-12 col-md-6 mt-2 mt-md-0">
+                  <div class="d-flex flex-wrap gap-2 justify-content-md-end">
+                    <input type="search" class="form-control form-control-sm" style="max-width: 190px;"
+                           placeholder="Buscar artículo..." id="input-buscar-articulos">
+                    <select class="form-select form-select-sm" style="max-width: 170px;" id="filtro-categoria-articulos">
+                      <option value="">Todas las categorías</option>
+                    </select>
+                    <button type="button" class="btn btn-sm btn-outline-primary" id="btn-importar-csv"
+                            data-bs-toggle="modal" data-bs-target="#modal-importar" data-permiso="create">
+                      <i class="fas fa-file-import me-1"></i> Importar Excel/CSV
+                    </button>
+                    <button type="button" class="btn btn-sm btn-success" id="btn-nuevo-movimiento"
+                            data-bs-toggle="modal" data-bs-target="#modal-movimiento" data-permiso="update">
+                      <i class="fas fa-right-left me-1"></i> Nuevo movimiento
+                    </button>
                   </div>
-                </form>
-                <button type="button" class="btn btn-primary flex-grow-0" id="btn-movimiento"
-                        data-bs-toggle="modal" data-bs-target="#modal-movimiento">
-                  <i class="fas fa-right-left me-1"></i><span class="d-none d-sm-inline">Movimiento</span>
-                </button>
-                <button type="button" class="btn btn-success flex-grow-0"
-                        data-bs-toggle="modal" data-bs-target="#modal-insumo">
-                  <i class="fas fa-plus me-1"></i><span class="d-none d-sm-inline">Insumo</span>
-                </button>
+                </div>
+              </div>
+
+              <div class="table-responsive">
+                <table class="table table-striped table-hover align-middle">
+                  <thead>
+                    <tr>
+                      <th scope="col"><i class="fas fa-box-open"></i> Artículo</th>
+                      <th scope="col"><i class="fas fa-tag"></i> Categoría</th>
+                      <th class="text-center" scope="col"><i class="fas fa-balance-scale"></i> Stock</th>
+                      <th class="text-center d-none d-lg-table-cell" scope="col"><i class="fas fa-layer-group"></i> Mínimo</th>
+                      <th class="d-none d-xl-table-cell text-end" scope="col"><i class="fas fa-dollar-sign"></i> Precio</th>
+                      <th scope="col"><i class="fas fa-toggle-on"></i> Estado</th>
+                      <th class="text-center" scope="col"><i class="fas fa-tools"></i> Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tbody-articulos"></tbody>
+                </table>
               </div>
             </div>
-          </div>
 
-          <div class="table-responsive">
-            <table class="table table-striped table-hover align-middle">
-              <thead>
-                <tr>
-                  <th scope="col"><i class="fas fa-drumstick-bite"></i> <span class="d-none d-sm-inline">Producto</span></th>
-                  <th class="d-none d-md-table-cell" scope="col"><i class="fas fa-tag"></i> Categoría</th>
-                  <th class="text-center" scope="col"><i class="fas fa-cubes"></i> Stock</th>
-                  <th class="text-center d-none d-lg-table-cell" scope="col"><i class="fas fa-layer-group"></i> Mínimo</th>
-                  <th class="d-none d-xl-table-cell" scope="col"><i class="fas fa-calendar"></i> Última Entrada</th>
-                  <th scope="col"><i class="fas fa-toggle-on"></i> Estado</th>
-                  <th class="text-center" scope="col"><i class="fas fa-tools"></i> <span class="d-none d-sm-inline">Acciones</span></th>
-                </tr>
-              </thead>
-              <tbody id="tbody-inventario">
-                <tr>
-                  <td><span class="fw-bold">Pollo Broaster Entero</span></td>
-                  <td class="d-none d-md-table-cell"><span class="badge bg-primary-light text-primary">Aves</span></td>
-                  <td class="text-center fw-semibold">42</td>
-                  <td class="text-center d-none d-lg-table-cell">5</td>
-                  <td class="text-muted small text-nowrap d-none d-xl-table-cell">05/10/2026</td>
-                  <td><span class="badge bg-success"><i class="fas fa-circle-check me-1"></i> OK</span></td>
-                  <td class="text-center table-actions-nowrap">
-                    <div class="btn-group btn-group-sm" role="group">
-                      <button type="button" class="btn btn-outline-primary" title="Registrar entrada"
-                              data-bs-toggle="modal" data-bs-target="#modal-movimiento"
-                              data-tipo="Entrada" data-producto="Pollo Broaster Entero">
-                        <i class="fas fa-arrow-down"></i>
-                      </button>
-                      <button type="button" class="btn btn-outline-danger" title="Registrar salida"
-                              data-bs-toggle="modal" data-bs-target="#modal-movimiento"
-                              data-tipo="Salida" data-producto="Pollo Broaster Entero">
-                        <i class="fas fa-arrow-up"></i>
-                      </button>
+            <!-- ================= Categorias ================= -->
+            <div class="tab-pane fade" id="pane-categorias" role="tabpanel" aria-labelledby="tab-categorias">
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="card-title mb-0"><i class="fas fa-tags me-2"></i> Categorías</h5>
+                <button type="button" class="btn btn-sm btn-success" id="btn-nueva-categoria" data-permiso="create">
+                  <i class="fas fa-plus me-1"></i> Nueva categoría
+                </button>
+              </div>
+              <div class="table-responsive">
+                <table class="table table-striped table-hover align-middle">
+                  <thead>
+                    <tr>
+                      <th scope="col">Nombre</th>
+                      <th scope="col">Tipo</th>
+                      <th scope="col">Descripción</th>
+                      <th scope="col">Estado</th>
+                      <th class="text-center" scope="col">Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tbody-categorias"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- ================= Unidades ================= -->
+            <div class="tab-pane fade" id="pane-unidades" role="tabpanel" aria-labelledby="tab-unidades">
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="card-title mb-0"><i class="fas fa-ruler-combined me-2"></i> Unidades de medida</h5>
+                <button type="button" class="btn btn-sm btn-success" id="btn-nueva-unidad" data-permiso="create">
+                  <i class="fas fa-plus me-1"></i> Nueva unidad
+                </button>
+              </div>
+
+              <div class="row g-3 align-items-end mb-3">
+                <div class="col-12"><h6 class="text-muted small mb-0 text-uppercase">Conversor rápido</h6></div>
+                <div class="col-6 col-md-2">
+                  <label class="form-label small mb-1" for="conv-cantidad">Cantidad</label>
+                  <input type="number" class="form-control form-control-sm" id="conv-cantidad" value="1" step="any">
+                </div>
+                <div class="col-6 col-md-3">
+                  <label class="form-label small mb-1" for="conv-origen">Desde</label>
+                  <select class="form-select form-select-sm" id="conv-origen"></select>
+                </div>
+                <div class="col-6 col-md-3">
+                  <label class="form-label small mb-1" for="conv-destino">Hasta</label>
+                  <select class="form-select form-select-sm" id="conv-destino"></select>
+                </div>
+                <div class="col-6 col-md-2">
+                  <button type="button" class="btn btn-sm btn-outline-primary w-100" id="btn-convertir">
+                    <i class="fas fa-arrow-right-arrow-left me-1"></i> Convertir
+                  </button>
+                </div>
+                <div class="col-12 col-md-2">
+                  <div class="small text-muted">Resultado</div>
+                  <div class="fw-bold text-primary" id="conv-resultado">&mdash;</div>
+                </div>
+              </div>
+
+              <div class="table-responsive">
+                <table class="table table-striped table-hover align-middle">
+                  <thead>
+                    <tr>
+                      <th scope="col">Nombre</th>
+                      <th scope="col">Abreviatura</th>
+                      <th scope="col">Tipo</th>
+                      <th class="text-end" scope="col">Factor a base</th>
+                      <th scope="col">Estado</th>
+                      <th class="text-center" scope="col">Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tbody-unidades"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- ================= Lotes ================= -->
+            <div class="tab-pane fade" id="pane-lotes" role="tabpanel" aria-labelledby="tab-lotes">
+              <div class="row g-2 align-items-end mb-3">
+                <div class="col-12"><h5 class="card-title mb-0"><i class="fas fa-layer-group me-2"></i> Lotes</h5></div>
+                <div class="col-12 col-md-4">
+                  <label class="form-label small mb-1" for="filtro-lote-articulo">Artículo</label>
+                  <select class="form-select form-select-sm" id="filtro-lote-articulo"></select>
+                </div>
+                <div class="col-6 col-md-2">
+                  <label class="form-label small mb-1" for="filtro-lote-estado">Estado</label>
+                  <select class="form-select form-select-sm" id="filtro-lote-estado">
+                    <option value="">Todos</option>
+                    <option value="DISPONIBLE">Disponible</option>
+                    <option value="AGOTADO">Agotado</option>
+                    <option value="VENCIDO">Vencido</option>
+                    <option value="BLOQUEADO">Bloqueado</option>
+                  </select>
+                </div>
+                <div class="col-6 col-md-2">
+                  <label class="form-label small mb-1" for="filtro-lote-dias">Vence en días</label>
+                  <input type="number" class="form-control form-control-sm" id="filtro-lote-dias" min="0" placeholder="Ej. 7">
+                </div>
+                <div class="col-6 col-md-2">
+                  <button type="button" class="btn btn-sm btn-primary w-100" id="btn-buscar-lotes">
+                    <i class="fas fa-search me-1"></i> Buscar
+                  </button>
+                </div>
+                <div class="col-6 col-md-2">
+                  <button type="button" class="btn btn-sm btn-outline-danger w-100" id="btn-marcar-vencidos" data-permiso="update">
+                    <i class="fas fa-calendar-xmark me-1"></i> Marcar vencidos
+                  </button>
+                </div>
+              </div>
+              <div class="table-responsive">
+                <table class="table table-striped table-hover align-middle">
+                  <thead>
+                    <tr>
+                      <th scope="col">Artículo</th>
+                      <th scope="col">Lote</th>
+                      <th scope="col">Vencimiento</th>
+                      <th class="text-end" scope="col">Disponible</th>
+                      <th scope="col">Estado</th>
+                      <th class="text-center" scope="col">Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tbody-lotes"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- ================= Kardex ================= -->
+            <div class="tab-pane fade" id="pane-kardex" role="tabpanel" aria-labelledby="tab-kardex">
+              <div class="row g-2 align-items-end mb-3">
+                <div class="col-12"><h5 class="card-title mb-0"><i class="fas fa-right-left me-2"></i> Kardex de inventario</h5></div>
+                <div class="col-12 col-md-3">
+                  <label class="form-label small mb-1" for="filtro-kardex-articulo">Artículo</label>
+                  <select class="form-select form-select-sm" id="filtro-kardex-articulo"></select>
+                </div>
+                <div class="col-6 col-md-2">
+                  <label class="form-label small mb-1" for="filtro-kardex-desde">Desde</label>
+                  <input type="date" class="form-control form-control-sm" id="filtro-kardex-desde">
+                </div>
+                <div class="col-6 col-md-2">
+                  <label class="form-label small mb-1" for="filtro-kardex-hasta">Hasta</label>
+                  <input type="date" class="form-control form-control-sm" id="filtro-kardex-hasta">
+                </div>
+                <div class="col-6 col-md-3">
+                  <label class="form-label small mb-1" for="filtro-kardex-tipo">Tipo de movimiento</label>
+                  <input type="text" class="form-control form-control-sm" id="filtro-kardex-tipo" placeholder="Ej. AJUSTE_ENTRADA">
+                </div>
+                <div class="col-6 col-md-2">
+                  <button type="button" class="btn btn-sm btn-primary w-100" id="btn-buscar-kardex">
+                    <i class="fas fa-search me-1"></i> Buscar
+                  </button>
+                </div>
+              </div>
+              <div class="table-responsive">
+                <table class="table table-striped table-hover align-middle">
+                  <thead>
+                    <tr>
+                      <th scope="col">Fecha</th>
+                      <th scope="col">Tipo</th>
+                      <th class="text-end" scope="col">Cantidad</th>
+                      <th class="text-end d-none d-md-table-cell" scope="col">Costo unit.</th>
+                      <th class="text-end" scope="col">Saldo</th>
+                      <th class="text-end d-none d-lg-table-cell" scope="col">Costo total</th>
+                      <th scope="col">Referencia</th>
+                      <th scope="col">Observación</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tbody-kardex"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- ================= Alertas ================= -->
+            <div class="tab-pane fade" id="pane-alertas" role="tabpanel" aria-labelledby="tab-alertas">
+              <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+                <h5 class="card-title mb-0"><i class="fas fa-triangle-exclamation me-2"></i> Alertas de inventario</h5>
+                <div class="d-flex align-items-center gap-2">
+                  <select class="form-select form-select-sm" style="max-width: 110px;" id="alertas-dias">
+                    <option value="3">3 días</option>
+                    <option value="7" selected>7 días</option>
+                    <option value="15">15 días</option>
+                    <option value="30">30 días</option>
+                  </select>
+                  <button type="button" class="btn btn-sm btn-outline-primary" id="btn-recargar-alertas">
+                    <i class="fas fa-rotate me-1"></i> Actualizar
+                  </button>
+                </div>
+              </div>
+
+              <div class="row g-3">
+                <div class="col-12 col-xl-4">
+                  <div class="card h-100">
+                    <div class="card-header bg-warning text-dark py-2"><i class="fas fa-arrow-trend-down me-1"></i> Stock bajo</div>
+                    <div class="card-body p-0 table-responsive">
+                      <table class="table table-sm table-striped mb-0 align-middle">
+                        <thead><tr><th>Artículo</th><th class="text-end">Stock</th><th class="text-end">Mínimo</th></tr></thead>
+                        <tbody id="tbody-alertas-stock"></tbody>
+                      </table>
                     </div>
-                  </td>
-                </tr>
-                <tr>
-                  <td><span class="fw-bold">Medio Pollo Broaster</span></td>
-                  <td class="d-none d-md-table-cell"><span class="badge bg-primary-light text-primary">Aves</span></td>
-                  <td class="text-center fw-semibold">30</td>
-                  <td class="text-center d-none d-lg-table-cell">5</td>
-                  <td class="text-muted small text-nowrap d-none d-xl-table-cell">05/10/2026</td>
-                  <td><span class="badge bg-success"><i class="fas fa-circle-check me-1"></i> OK</span></td>
-                  <td class="text-center table-actions-nowrap">
-                    <div class="btn-group btn-group-sm" role="group">
-                      <button type="button" class="btn btn-outline-primary" title="Registrar entrada"
-                              data-bs-toggle="modal" data-bs-target="#modal-movimiento"
-                              data-tipo="Entrada" data-producto="Medio Pollo Broaster">
-                        <i class="fas fa-arrow-down"></i>
-                      </button>
-                      <button type="button" class="btn btn-outline-danger" title="Registrar salida"
-                              data-bs-toggle="modal" data-bs-target="#modal-movimiento"
-                              data-tipo="Salida" data-producto="Medio Pollo Broaster">
-                        <i class="fas fa-arrow-up"></i>
-                      </button>
+                  </div>
+                </div>
+                <div class="col-12 col-xl-4">
+                  <div class="card h-100">
+                    <div class="card-header bg-danger text-white py-2"><i class="fas fa-calendar-day me-1"></i> Lotes por vencer</div>
+                    <div class="card-body p-0 table-responsive">
+                      <table class="table table-sm table-striped mb-0 align-middle">
+                        <thead><tr><th>Artículo / Lote</th><th>Vence</th><th class="text-end">Cantidad</th></tr></thead>
+                        <tbody id="tbody-alertas-vencen"></tbody>
+                      </table>
                     </div>
-                  </td>
-                </tr>
-                <tr>
-                  <td><span class="fw-bold">Cuarto de Pollo</span></td>
-                  <td class="d-none d-md-table-cell"><span class="badge bg-primary-light text-primary">Aves</span></td>
-                  <td class="text-center fw-semibold">18</td>
-                  <td class="text-center d-none d-lg-table-cell">5</td>
-                  <td class="text-muted small text-nowrap d-none d-xl-table-cell">04/10/2026</td>
-                  <td><span class="badge bg-success"><i class="fas fa-circle-check me-1"></i> OK</span></td>
-                  <td class="text-center table-actions-nowrap">
-                    <div class="btn-group btn-group-sm" role="group">
-                      <button type="button" class="btn btn-outline-primary" title="Registrar entrada"
-                              data-bs-toggle="modal" data-bs-target="#modal-movimiento"
-                              data-tipo="Entrada" data-producto="Cuarto de Pollo">
-                        <i class="fas fa-arrow-down"></i>
-                      </button>
-                      <button type="button" class="btn btn-outline-danger" title="Registrar salida"
-                              data-bs-toggle="modal" data-bs-target="#modal-movimiento"
-                              data-tipo="Salida" data-producto="Cuarto de Pollo">
-                        <i class="fas fa-arrow-up"></i>
-                      </button>
+                  </div>
+                </div>
+                <div class="col-12 col-xl-4">
+                  <div class="card h-100">
+                    <div class="card-header bg-secondary text-white py-2"><i class="fas fa-circle-xmark me-1"></i> Productos agotados</div>
+                    <div class="card-body p-0 table-responsive">
+                      <table class="table table-sm table-striped mb-0 align-middle">
+                        <thead><tr><th>Artículo</th><th class="text-end">Stock</th></tr></thead>
+                        <tbody id="tbody-alertas-agotados"></tbody>
+                      </table>
                     </div>
-                  </td>
-                </tr>
-                <tr>
-                  <td><span class="fw-bold">Papas Fritas</span></td>
-                  <td class="d-none d-md-table-cell"><span class="badge bg-primary-light text-primary">Complementos</span></td>
-                  <td class="text-center fw-semibold">60</td>
-                  <td class="text-center d-none d-lg-table-cell">10</td>
-                  <td class="text-muted small text-nowrap d-none d-xl-table-cell">03/10/2026</td>
-                  <td><span class="badge bg-success"><i class="fas fa-circle-check me-1"></i> OK</span></td>
-                  <td class="text-center table-actions-nowrap">
-                    <div class="btn-group btn-group-sm" role="group">
-                      <button type="button" class="btn btn-outline-primary" title="Registrar entrada"
-                              data-bs-toggle="modal" data-bs-target="#modal-movimiento"
-                              data-tipo="Entrada" data-producto="Papas Fritas">
-                        <i class="fas fa-arrow-down"></i>
-                      </button>
-                      <button type="button" class="btn btn-outline-danger" title="Registrar salida"
-                              data-bs-toggle="modal" data-bs-target="#modal-movimiento"
-                              data-tipo="Salida" data-producto="Papas Fritas">
-                        <i class="fas fa-arrow-up"></i>
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-                <tr>
-                  <td><span class="fw-bold">Gaseosa 400ml</span></td>
-                  <td class="d-none d-md-table-cell"><span class="badge bg-primary-light text-primary">Bebidas</span></td>
-                  <td class="text-center fw-semibold">72</td>
-                  <td class="text-center d-none d-lg-table-cell">12</td>
-                  <td class="text-muted small text-nowrap d-none d-xl-table-cell">02/10/2026</td>
-                  <td><span class="badge bg-success"><i class="fas fa-circle-check me-1"></i> OK</span></td>
-                  <td class="text-center table-actions-nowrap">
-                    <div class="btn-group btn-group-sm" role="group">
-                      <button type="button" class="btn btn-outline-primary" title="Registrar entrada"
-                              data-bs-toggle="modal" data-bs-target="#modal-movimiento"
-                              data-tipo="Entrada" data-producto="Gaseosa 400ml">
-                        <i class="fas fa-arrow-down"></i>
-                      </button>
-                      <button type="button" class="btn btn-outline-danger" title="Registrar salida"
-                              data-bs-toggle="modal" data-bs-target="#modal-movimiento"
-                              data-tipo="Salida" data-producto="Gaseosa 400ml">
-                        <i class="fas fa-arrow-up"></i>
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-                <tr>
-                  <td><span class="fw-bold">Jugo Natural 500ml</span></td>
-                  <td class="d-none d-md-table-cell"><span class="badge bg-primary-light text-primary">Bebidas</span></td>
-                  <td class="text-center fw-semibold">20</td>
-                  <td class="text-center d-none d-lg-table-cell">8</td>
-                  <td class="text-muted small text-nowrap d-none d-xl-table-cell">01/10/2026</td>
-                  <td><span class="badge bg-success"><i class="fas fa-circle-check me-1"></i> OK</span></td>
-                  <td class="text-center table-actions-nowrap">
-                    <div class="btn-group btn-group-sm" role="group">
-                      <button type="button" class="btn btn-outline-primary" title="Registrar entrada"
-                              data-bs-toggle="modal" data-bs-target="#modal-movimiento"
-                              data-tipo="Entrada" data-producto="Jugo Natural 500ml">
-                        <i class="fas fa-arrow-down"></i>
-                      </button>
-                      <button type="button" class="btn btn-outline-danger" title="Registrar salida"
-                              data-bs-toggle="modal" data-bs-target="#modal-movimiento"
-                              data-tipo="Salida" data-producto="Jugo Natural 500ml">
-                        <i class="fas fa-arrow-up"></i>
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-                <tr>
-                  <td><span class="fw-bold">Postre de Coco</span></td>
-                  <td class="d-none d-md-table-cell"><span class="badge bg-primary-light text-primary">Postres</span></td>
-                  <td class="text-center fw-semibold">6</td>
-                  <td class="text-center d-none d-lg-table-cell">8</td>
-                  <td class="text-muted small text-nowrap d-none d-xl-table-cell">30/09/2026</td>
-                  <td><span class="badge bg-warning text-dark"><i class="fas fa-triangle-exclamation me-1"></i> Stock bajo</span></td>
-                  <td class="text-center table-actions-nowrap">
-                    <div class="btn-group btn-group-sm" role="group">
-                      <button type="button" class="btn btn-outline-primary" title="Registrar entrada"
-                              data-bs-toggle="modal" data-bs-target="#modal-movimiento"
-                              data-tipo="Entrada" data-producto="Postre de Coco">
-                        <i class="fas fa-arrow-down"></i>
-                      </button>
-                      <button type="button" class="btn btn-outline-danger" title="Registrar salida"
-                              data-bs-toggle="modal" data-bs-target="#modal-movimiento"
-                              data-tipo="Salida" data-producto="Postre de Coco">
-                        <i class="fas fa-arrow-up"></i>
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-                <tr>
-                  <td><span class="fw-bold">Ensalada Coleslaw</span></td>
-                  <td class="d-none d-md-table-cell"><span class="badge bg-primary-light text-primary">Complementos</span></td>
-                  <td class="text-center fw-semibold">0</td>
-                  <td class="text-center d-none d-lg-table-cell">5</td>
-                  <td class="text-muted small text-nowrap d-none d-xl-table-cell">28/09/2026</td>
-                  <td><span class="badge bg-danger"><i class="fas fa-circle-xmark me-1"></i> Agotado</span></td>
-                  <td class="text-center table-actions-nowrap">
-                    <div class="btn-group btn-group-sm" role="group">
-                      <button type="button" class="btn btn-outline-primary" title="Registrar entrada"
-                              data-bs-toggle="modal" data-bs-target="#modal-movimiento"
-                              data-tipo="Entrada" data-producto="Ensalada Coleslaw">
-                        <i class="fas fa-arrow-down"></i>
-                      </button>
-                      <button type="button" class="btn btn-outline-danger" title="Registrar salida"
-                              data-bs-toggle="modal" data-bs-target="#modal-movimiento"
-                              data-tipo="Salida" data-producto="Ensalada Coleslaw">
-                        <i class="fas fa-arrow-up"></i>
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- ================= Conteo fisico ================= -->
+            <div class="tab-pane fade" id="pane-conteo" role="tabpanel" aria-labelledby="tab-conteo">
+              <div class="row g-3 align-items-end mb-3">
+                <div class="col-12 col-md-8">
+                  <label class="form-label" for="conteo-observacion">Observación general <span class="text-danger">*</span></label>
+                  <textarea class="form-control" id="conteo-observacion" rows="2"
+                            placeholder="Ej: Conteo mensual de bodega"></textarea>
+                </div>
+                <div class="col-6 col-md-2">
+                  <button type="button" class="btn btn-sm btn-outline-primary w-100" id="btn-cargar-conteo">
+                    <i class="fas fa-rotate me-1"></i> Cargar artículos
+                  </button>
+                </div>
+                <div class="col-6 col-md-2">
+                  <button type="button" class="btn btn-sm btn-success w-100" id="btn-enviar-conteo" data-permiso="update">
+                    <i class="fas fa-check me-1"></i> Enviar conteo
+                  </button>
+                </div>
+              </div>
+              <div class="table-responsive">
+                <table class="table table-striped table-hover align-middle">
+                  <thead>
+                    <tr>
+                      <th scope="col">Artículo</th>
+                      <th class="text-end" scope="col">Stock actual</th>
+                      <th style="width: 200px;" scope="col">Cantidad contada</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tbody-conteo"></tbody>
+                </table>
+              </div>
+              <small class="text-muted d-block mb-2" id="contador-conteo">Cargando...</small>
+              <div id="resumen-conteo"></div>
+            </div>
+
           </div>
         </div>
       </div>
     </section>
   </main>
 
-  <!-- ================= Modal movimiento ================= -->
-  <div class="modal fade" id="modal-movimiento" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
+  <!-- ================= Modal articulo (alta y edicion) ================= -->
+  <div class="modal fade" id="modal-articulo" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
       <div class="modal-content rounded-4">
-        <div class="modal-header bg-primary text-white">
-          <h5 class="modal-title"><i class="fas fa-right-left me-2"></i>Registrar Movimiento</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        <div class="modal-header bg-success text-white">
+          <h5 class="modal-title" id="titulo-modal-articulo"><i class="fas fa-box-open me-2"></i> Nuevo artículo</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
         </div>
-        <form id="form-movimiento">
+        <form id="form-articulo" class="needs-validation" novalidate>
           <div class="modal-body">
-            <div class="mb-3">
-              <label class="form-label"><i class="fas fa-drumstick-bite"></i> Producto</label>
-              <select class="form-select" name="producto" id="select-producto" required>
-                <option value="">Cargando insumos...</option>
-              </select>
-            </div>
-            <div class="row g-3 mb-3">
-              <div class="col-6">
-                <label class="form-label"><i class="fas fa-arrow-right-arrow-left"></i> Tipo</label>
-                <select class="form-select" name="tipo" id="select-tipo" required>
-                  <option value="Entrada" selected>Entrada</option>
-                  <option value="Salida">Salida</option>
+            <input type="hidden" name="id_articulo" id="art-id">
+            <div class="row g-3">
+              <div class="col-12 col-md-8">
+                <label class="form-label" for="art-nombre">Nombre <span class="text-danger">*</span></label>
+                <input type="text" class="form-control" id="art-nombre" name="nombre_articulo" required>
+                <div class="invalid-feedback">Ingresa el nombre del artículo.</div>
+              </div>
+              <div class="col-12 col-md-4">
+                <label class="form-label" for="art-sku">SKU</label>
+                <div class="input-group">
+                  <input type="text" class="form-control" id="art-sku" name="sku" maxlength="100">
+                  <span class="input-group-text"><input class="form-check-input mt-0" type="checkbox" id="sku-na" aria-label="SKU no aplica"> N/A</span>
+                </div>
+              </div>
+              <div class="col-12 col-md-4">
+                <label class="form-label" for="art-codigo">Código de barras</label>
+                <div class="input-group">
+                  <input type="text" class="form-control" id="art-codigo" name="codigo_barras" maxlength="100">
+                  <span class="input-group-text"><input class="form-check-input mt-0" type="checkbox" id="codigo-na" aria-label="Código de barras no aplica"> N/A</span>
+                </div>
+              </div>
+              <div class="col-12 col-md-4">
+                <label class="form-label" for="art-categoria">Categoría <small class="text-muted">(opcional)</small></label>
+                <select class="form-select" id="art-categoria" name="id_categoria">
+                  <option value="">Sin categoría</option>
+                </select>
+                <input type="hidden" id="art-categoria-fijo" value="">
+              </div>
+              <div class="col-12 col-md-6">
+                <label class="form-label" for="art-unidad">Unidad</label>
+                <select class="form-select" id="art-unidad" name="id_unidad"></select>
+              </div>
+              <div class="col-6 col-md-3">
+                <label class="form-label" for="art-stock">Cantidad (stock)</label>
+                <input type="number" class="form-control" id="art-stock" min="0" step="any" value="0">
+                <small class="text-muted">Se registra como movimiento de inventario.</small>
+              </div>
+              <div class="col-6 col-md-3">
+                <label class="form-label" for="art-minimo">Stock mínimo</label>
+                <input type="number" class="form-control" id="art-minimo" name="stock_minimo" min="0" step="any" value="0">
+              </div>
+              <div class="col-6 col-md-3">
+                <label class="form-label" for="art-precio">Precio</label>
+                <input type="number" class="form-control" id="art-precio" name="precio_articulo" min="0" step="any" value="0">
+              </div>
+              <div class="col-6 col-md-3">
+                <label class="form-label" for="art-activo">Activo</label>
+                <select class="form-select" id="art-activo" name="activo">
+                  <option value="true" selected>Sí</option>
+                  <option value="false">No</option>
                 </select>
               </div>
-              <div class="col-6">
-                <label class="form-label"><i class="fas fa-hashtag"></i> Cantidad</label>
-                <input type="number" class="form-control" name="cantidad" min="1" value="1" required>
+              <div class="col-12 col-md-6">
+                <label class="form-label" for="art-vencimiento">Controla vencimiento</label>
+                <select class="form-select" id="art-vencimiento" name="controla_vencimiento">
+                  <option value="false" selected>No</option>
+                  <option value="true">Sí</option>
+                </select>
               </div>
-            </div>
-            <div class="mb-0">
-              <label class="form-label"><i class="fas fa-comment-dots"></i> Motivo</label>
-              <textarea class="form-control" name="motivo" rows="2"
-                        placeholder="Ej: Compra a proveedor, merma, venta..."></textarea>
+              <div class="col-12 col-md-6">
+                <div class="form-check mt-4">
+                  <input class="form-check-input" type="checkbox" id="art-negativo" name="permite_stock_negativo">
+                  <label class="form-check-label" for="art-negativo">Permite stock negativo</label>
+                </div>
+              </div>
+              <div class="col-12">
+                <label class="form-label" for="art-descripcion">Descripción</label>
+                <textarea class="form-control" id="art-descripcion" name="descripcion" rows="2"></textarea>
+              </div>
             </div>
           </div>
           <div class="modal-footer">
-            <button type="button" class="btn btn-secondary flex-fill me-2" data-bs-dismiss="modal">
-              <i class="fas fa-times me-2"></i> Cancelar
+            <button type="button" class="btn btn-secondary flex-fill" data-bs-dismiss="modal">
+              <i class="fas fa-times me-1"></i> Cancelar
             </button>
-            <button type="submit" class="btn btn-primary flex-fill">
-              <i class="fas fa-save me-2"></i> Registrar
+            <button type="submit" class="btn btn-success flex-fill" id="btn-guardar-articulo">
+              <i class="fas fa-save me-1"></i> Guardar
             </button>
           </div>
         </form>
@@ -363,59 +544,281 @@
     </div>
   </div>
 
-  <!-- ================= Modal nuevo insumo ================= -->
-  <div class="modal fade" id="modal-insumo" tabindex="-1" aria-hidden="true">
+  <!-- ================= Modal ajuste de stock ================= -->
+  <div class="modal fade" id="modal-ajuste" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content rounded-4">
-        <div class="modal-header bg-success text-white">
-          <h5 class="modal-title"><i class="fas fa-plus me-2"></i>Nuevo Insumo</h5>
+        <div class="modal-header bg-primary text-white">
+          <h5 class="modal-title"><i class="fas fa-right-left me-2"></i> Ajustar stock</h5>
           <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
         </div>
-        <form id="form-insumo" class="needs-validation" novalidate>
+        <form id="form-ajuste" class="needs-validation" novalidate>
           <div class="modal-body">
+            <input type="hidden" name="id_articulo" id="ajuste-id">
             <div class="mb-3">
-              <label class="form-label" for="insumo-nombre"><i class="fas fa-pen-to-square"></i> Nombre</label>
-              <input type="text" class="form-control" id="insumo-nombre" name="nombre_articulo" required>
-              <div class="invalid-feedback">Ingresa el nombre del insumo</div>
+              <label class="form-label">Artículo</label>
+              <div class="form-control-plaintext fw-bold" id="ajuste-articulo">&mdash;</div>
             </div>
             <div class="row g-3 mb-3">
               <div class="col-6">
-                <label class="form-label" for="insumo-categoria"><i class="fas fa-tag"></i> Categoría</label>
-                <select class="form-select" id="insumo-categoria" name="id_categoria">
-                  <option value="">Sin categoría</option>
+                <label class="form-label" for="ajuste-tipo">Tipo de movimiento</label>
+                <select class="form-select" id="ajuste-tipo" name="tipo_movimiento" required>
+                  <option value="AJUSTE_ENTRADA">Entrada</option>
+                  <option value="AJUSTE_SALIDA">Salida</option>
+                  <option value="MERMA">Merma</option>
                 </select>
               </div>
               <div class="col-6">
-                <label class="form-label" for="insumo-unidad"><i class="fas fa-balance-scale"></i> Unidad</label>
-                <select class="form-select" id="insumo-unidad" name="id_unidad" required></select>
-                <div class="invalid-feedback">Selecciona la unidad</div>
+                <label class="form-label" for="ajuste-cantidad">Cantidad</label>
+                <input type="number" class="form-control" id="ajuste-cantidad" name="cantidad" min="0" step="any" value="1" required>
+                <div class="invalid-feedback">La cantidad debe ser mayor que cero.</div>
               </div>
-            </div>
-            <div class="row g-3 mb-3">
-              <div class="col-6">
-                <label class="form-label" for="insumo-precio"><i class="fas fa-dollar-sign"></i> Precio</label>
-                <input type="number" class="form-control" id="insumo-precio" name="precio_articulo" min="0" step="0.01" value="0">
-              </div>
-              <div class="col-6">
-                <label class="form-label" for="insumo-minimo"><i class="fas fa-layer-group"></i> Stock mínimo</label>
-                <input type="number" class="form-control" id="insumo-minimo" name="stock_minimo" min="0" step="0.01" value="0">
-              </div>
-            </div>
-            <div class="mb-3">
-              <label class="form-label" for="insumo-inicial"><i class="fas fa-cubes"></i> Stock inicial</label>
-              <input type="number" class="form-control" id="insumo-inicial" name="stock_inicial" min="0" step="0.01" value="0">
             </div>
             <div class="mb-0">
-              <label class="form-label" for="insumo-descripcion"><i class="fas fa-audio-description"></i> Descripción</label>
-              <textarea class="form-control" id="insumo-descripcion" name="descripcion" rows="2"></textarea>
+              <label class="form-label" for="ajuste-observacion">Motivo <span class="text-danger">*</span></label>
+              <textarea class="form-control" id="ajuste-observacion" name="observacion" rows="3" required
+                        placeholder="Ej: Compra a proveedor, merma por deterioro..."></textarea>
+              <div class="invalid-feedback">El motivo es obligatorio.</div>
             </div>
           </div>
           <div class="modal-footer">
-            <button type="button" class="btn btn-secondary flex-fill me-2" data-bs-dismiss="modal">
-              <i class="fas fa-times me-2"></i> Cancelar
+            <button type="button" class="btn btn-secondary flex-fill" data-bs-dismiss="modal">
+              <i class="fas fa-times me-1"></i> Cancelar
             </button>
-            <button type="submit" class="btn btn-success flex-fill">
-              <i class="fas fa-save me-2"></i> Guardar
+            <button type="submit" class="btn btn-primary flex-fill" id="btn-guardar-ajuste">
+              <i class="fas fa-save me-1"></i> Registrar
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= Modal categoria ================= -->
+  <div class="modal fade" id="modal-categoria" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content rounded-4">
+        <div class="modal-header bg-success text-white">
+          <h5 class="modal-title" id="titulo-modal-categoria"><i class="fas fa-tag me-2"></i> Nueva categoría</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <form id="form-categoria" class="needs-validation" novalidate>
+          <div class="modal-body">
+            <input type="hidden" name="id_categoria" id="cat-id">
+            <div class="mb-3">
+              <label class="form-label" for="cat-nombre">Nombre <span class="text-danger">*</span></label>
+              <input type="text" class="form-control" id="cat-nombre" name="nombre" required>
+              <div class="invalid-feedback">Ingresa el nombre de la categoría.</div>
+            </div>
+            <div class="row g-3 mb-3">
+              <div class="col-6">
+                <label class="form-label" for="cat-tipo">Tipo</label>
+                <select class="form-select" id="cat-tipo" name="tipo">
+                  <option value="ARTICULO">Artículo</option>
+                  <option value="PRODUCTO">Producto</option>
+                  <option value="AMBOS">Ambos</option>
+                </select>
+              </div>
+              <div class="col-6">
+                <label class="form-label" for="cat-estado">Estado</label>
+                <select class="form-select" id="cat-estado" name="estado">
+                  <option value="true" selected>Activo</option>
+                  <option value="false">Inactivo</option>
+                </select>
+              </div>
+            </div>
+            <div class="mb-0">
+              <label class="form-label" for="cat-descripcion">Descripción</label>
+              <textarea class="form-control" id="cat-descripcion" name="descripcion" rows="2"></textarea>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary flex-fill" data-bs-dismiss="modal">
+              <i class="fas fa-times me-1"></i> Cancelar
+            </button>
+            <button type="submit" class="btn btn-success flex-fill" id="btn-guardar-categoria">
+              <i class="fas fa-save me-1"></i> Guardar
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= Modal unidad ================= -->
+  <div class="modal fade" id="modal-unidad" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content rounded-4">
+        <div class="modal-header bg-success text-white">
+          <h5 class="modal-title" id="titulo-modal-unidad"><i class="fas fa-ruler-combined me-2"></i> Nueva unidad</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <form id="form-unidad" class="needs-validation" novalidate>
+          <div class="modal-body">
+            <input type="hidden" name="id_unidad" id="uni-id">
+            <div class="row g-3 mb-3">
+              <div class="col-8">
+                <label class="form-label" for="uni-nombre">Nombre <span class="text-danger">*</span></label>
+                <input type="text" class="form-control" id="uni-nombre" name="nombre" required>
+                <div class="invalid-feedback">Ingresa el nombre de la unidad.</div>
+              </div>
+              <div class="col-4">
+                <label class="form-label" for="uni-abreviatura">Abreviatura <span class="text-danger">*</span></label>
+                <input type="text" class="form-control" id="uni-abreviatura" name="abreviatura" required>
+                <div class="invalid-feedback">Ingresa la abreviatura.</div>
+              </div>
+              <div class="col-6">
+                <label class="form-label" for="uni-tipo">Tipo</label>
+                <select class="form-select" id="uni-tipo" name="tipo">
+                  <option value="UNIDAD">Unidad</option>
+                  <option value="PESO">Peso</option>
+                  <option value="VOLUMEN">Volumen</option>
+                  <option value="LONGITUD">Longitud</option>
+                </select>
+              </div>
+              <div class="col-6">
+                <label class="form-label" for="uni-factor">Factor a base <span class="text-danger">*</span></label>
+                <input type="number" class="form-control" id="uni-factor" name="factor_a_base" min="0.00000001" step="any" value="1" required>
+                <div class="invalid-feedback">El factor debe ser mayor que cero.</div>
+              </div>
+              <div class="col-12">
+                <label class="form-label" for="uni-estado">Estado</label>
+                <select class="form-select" id="uni-estado" name="estado">
+                  <option value="true" selected>Activo</option>
+                  <option value="false">Inactivo</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary flex-fill" data-bs-dismiss="modal">
+              <i class="fas fa-times me-1"></i> Cancelar
+            </button>
+            <button type="submit" class="btn btn-success flex-fill" id="btn-guardar-unidad">
+              <i class="fas fa-save me-1"></i> Guardar
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= Modal nuevo movimiento ================= -->
+  <div class="modal fade" id="modal-movimiento" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content rounded-4">
+        <div class="modal-header bg-success text-white">
+          <h5 class="modal-title"><i class="fas fa-right-left me-2"></i> Nuevo movimiento</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <form id="form-movimiento" class="needs-validation" novalidate>
+          <div class="modal-body">
+            <div class="mb-3">
+              <label class="form-label" for="mov-articulo">Artículo <span class="text-danger">*</span></label>
+              <select class="form-select" id="mov-articulo" name="id_articulo" required>
+                <option value="">Selecciona un artículo</option>
+              </select>
+              <div class="invalid-feedback">Selecciona el artículo del movimiento.</div>
+            </div>
+            <div class="row g-3 mb-3">
+              <div class="col-12 col-md-6">
+                <label class="form-label" for="mov-tipo">Tipo de movimiento</label>
+                <select class="form-select" id="mov-tipo" name="tipo_movimiento" required>
+                  <option value="AJUSTE_ENTRADA">Entrada</option>
+                  <option value="AJUSTE_SALIDA">Salida</option>
+                  <option value="MERMA">Merma</option>
+                </select>
+              </div>
+              <div class="col-6 col-md-3">
+                <label class="form-label" for="mov-cantidad">Cantidad <span class="text-danger">*</span></label>
+                <input type="number" class="form-control" id="mov-cantidad" name="cantidad" min="0" step="any" value="1" required>
+                <div class="invalid-feedback">La cantidad debe ser mayor que cero.</div>
+              </div>
+              <div class="col-6 col-md-3">
+                <label class="form-label" for="mov-costo">Costo unitario</label>
+                <input type="number" class="form-control" id="mov-costo" name="costo_unitario" min="0" step="any" value="0">
+              </div>
+            </div>
+            <div class="mb-0">
+              <label class="form-label" for="mov-observacion">Motivo <span class="text-danger">*</span></label>
+              <textarea class="form-control" id="mov-observacion" name="observacion" rows="3" required
+                        placeholder="Ej: Entrada por compra, salida para venta, merma por deterioro..."></textarea>
+              <div class="invalid-feedback">El motivo es obligatorio.</div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary flex-fill" data-bs-dismiss="modal">
+              <i class="fas fa-times me-1"></i> Cancelar
+            </button>
+            <button type="submit" class="btn btn-success flex-fill" id="btn-guardar-movimiento" data-permiso="update">
+              <i class="fas fa-save me-1"></i> Registrar movimiento
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= Modal importar Excel/CSV ================= -->
+  <div class="modal fade" id="modal-importar" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+      <div class="modal-content rounded-4">
+        <div class="modal-header bg-primary text-white">
+          <h5 class="modal-title"><i class="fas fa-file-import me-2"></i> Importar artículos</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <form id="form-importar">
+          <div class="modal-body">
+            <div class="mb-3">
+              <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-1">
+                <label class="form-label mb-0" for="archivo-csv">Archivo Excel o CSV</label>
+                <button type="button" class="btn btn-sm btn-outline-success" id="btn-plantilla-importar">
+                  <i class="fas fa-download me-1"></i> Descargar plantilla
+                </button>
+              </div>
+              <input type="file" class="form-control" id="archivo-csv"
+                     accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv">
+              <small class="text-muted d-block mt-1">
+                Cabeceras admitidas: nombre_articulo, sku, codigo_barras, descripcion, categoria, unidad,
+                stock_actual, stock_minimo, precio_articulo, activo, controla_vencimiento, permite_stock_negativo.
+              </small>
+            </div>
+            <label class="form-label">Reporte de validación</label>
+            <pre class="bg-light p-3 rounded small" id="reporte-importar">Selecciona un archivo para validarlo.</pre>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary flex-fill" data-bs-dismiss="modal">
+              <i class="fas fa-times me-1"></i> Cancelar
+            </button>
+            <button type="submit" class="btn btn-primary flex-fill" id="btn-enviar-importar" disabled>
+              <i class="fas fa-upload me-1"></i> Importar
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= Modal eliminar (generico) ================= -->
+  <div class="modal fade" id="modal-eliminar" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content rounded-4">
+        <div class="modal-header bg-danger text-white">
+          <h5 class="modal-title"><i class="fas fa-trash me-2"></i> Confirmar eliminación</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <form id="form-eliminar">
+          <div class="modal-body">
+            <input type="hidden" name="id" id="eliminar-id">
+            <input type="hidden" name="recurso" id="eliminar-recurso">
+            <p class="mb-0">¿Eliminar <strong id="eliminar-nombre"></strong>? La operación se registra como eliminación lógica.</p>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary flex-fill" data-bs-dismiss="modal">
+              <i class="fas fa-times me-1"></i> Cancelar
+            </button>
+            <button type="submit" class="btn btn-danger flex-fill" id="btn-eliminar-confirmar">
+              <i class="fas fa-trash me-1"></i> Eliminar
             </button>
           </div>
         </form>
@@ -428,6 +831,7 @@
   <script src="../assets/js/api.js"></script>
   <script src="../assets/js/layout.js"></script>
   <script src="../assets/js/app.js"></script>
+  <script src="../assets/vendor/xlsx/xlsx.full.min.js"></script>
   <script src="../assets/js/pages/inventario.js"></script>
   <script>Layout.init();</script>
 </body>

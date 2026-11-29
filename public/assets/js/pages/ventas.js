@@ -21,6 +21,25 @@
 
     function $(id) { return document.getElementById(id); }
 
+    //---------------------------------------------------------//
+    // Avisos visibles en #alertas (y toast de la UI compartida)
+    //---------------------------------------------------------//
+    function aviso(tipo, mensaje, detalle) {
+        const contenedor = $('alertas');
+        const clase = tipo === 'danger' || tipo === 'warning' || tipo === 'info' ? tipo : 'success';
+
+        if (contenedor) {
+            contenedor.innerHTML = '<div class="alert alert-' + clase
+                + ' alert-dismissible fade show" role="alert">'
+                + esc(mensaje)
+                + (detalle ? '<div class="small mt-1">' + esc(detalle) + '</div>' : '')
+                + '<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>'
+                + '</div>';
+        }
+
+        UI.alerta(tipo, mensaje, detalle || null);
+    }
+
     function pesos(valor) {
         return '$ ' + nf.format(Number(valor) || 0);
     }
@@ -102,15 +121,15 @@
             + '    <button type="button" class="btn btn-outline-primary" title="Ver detalle"'
             + '            data-bs-toggle="modal" data-bs-target="#modal-detalle" data-id="' + id + '">'
             + '      <i class="fas fa-eye"></i></button>'
-            + '    <button type="button" class="btn btn-outline-success" title="Facturar"'
+            + '    <button type="button" class="btn btn-outline-success" title="Ver / reimprimir ticket"'
             + '            data-bs-toggle="modal" data-bs-target="#modal-factura" data-id="' + id + '">'
-            + '      <i class="fas fa-file-invoice-dollar"></i></button>'
-            + (estado === 'PENDIENTE'
+            + '      <i class="fas fa-receipt"></i></button>'
+            + (estado === 'PENDIENTE' && Layout.tienePermiso('ventas', 'update')
                 ? '    <button type="button" class="btn btn-outline-info" title="Confirmar"'
                     + '            data-accion="confirmar" data-id="' + id + '">'
                     + '      <i class="fas fa-check"></i></button>'
                 : '')
-            + (!anulada
+            + (!anulada && estado !== 'ENTREGADO' && Layout.tienePermiso('ventas', 'update')
                 ? '    <button type="button" class="btn btn-outline-danger" title="Anular"'
                     + '            data-bs-toggle="modal" data-bs-target="#modal-eliminar" data-id="' + id + '">'
                     + '      <i class="fas fa-ban"></i></button>'
@@ -172,6 +191,52 @@
         const input = $('input-buscar');
         if (input) input.addEventListener('input', aplicarFiltro);
         if (form) form.addEventListener('submit', function (e) { e.preventDefault(); aplicarFiltro(); });
+    }
+
+    //---------------------------------------------------------//
+    // Filtros del listado (backend + buscador local)
+    //---------------------------------------------------------//
+    function filtrosBackend() {
+        const query = {};
+        const campos = {
+            fecha_desde: 'filtro-desde',
+            fecha_hasta: 'filtro-hasta',
+            estado_pedido: 'filtro-estado',
+            tipo_servicio: 'filtro-servicio',
+            forma_pago: 'filtro-pago',
+            creado_por: 'filtro-cajero'
+        };
+
+        Object.keys(campos).forEach(function (clave) {
+            const elemento = $(campos[clave]);
+            if (elemento && elemento.value && String(elemento.value).trim() !== '') {
+                query[clave] = elemento.value;
+            }
+        });
+
+        return query;
+    }
+
+    function conectarFiltros() {
+        const form = $('form-filtros');
+        if (form) {
+            form.addEventListener('submit', async function (e) {
+                e.preventDefault();
+                await cargar();
+            });
+        }
+
+        const limpiar = $('btn-limpiar-filtros');
+        if (limpiar) {
+            limpiar.addEventListener('click', async function () {
+                ['filtro-desde', 'filtro-hasta', 'filtro-estado', 'filtro-servicio', 'filtro-pago', 'filtro-cajero']
+                    .forEach(function (id) {
+                        const elemento = $(id);
+                        if (elemento) elemento.value = '';
+                    });
+                await cargar();
+            });
+        }
     }
 
     //---------------------------------------------------------//
@@ -355,12 +420,12 @@
             const valor = calcularTotal();
 
             if (!valor.producto) {
-                UI.alerta('warning', 'Selecciona un producto.');
+                aviso('warning', 'Selecciona un producto.');
                 return;
             }
 
             if (!(valor.unidades > 0)) {
-                UI.alerta('warning', 'La cantidad debe ser mayor que cero.');
+                aviso('warning', 'La cantidad debe ser mayor que cero.');
                 return;
             }
 
@@ -381,7 +446,7 @@
                     : (entrega.indexOf('recoger') >= 0 ? 'PARA_LLEVAR' : 'MOSTRADOR'),
                 direccion_entrega: (form.elements.direccion.value || '').trim() || null,
                 observaciones: (form.elements.observaciones.value || '').trim() || null,
-                impuesto: Number(valor.iva.toFixed(2)),
+                exento_impuesto: false,
                 detalles: [{
                     id_producto: valor.producto.id_producto,
                     cantidad: valor.unidades,
@@ -401,20 +466,20 @@
                 const r = await API.post('/api/ventas', datos);
 
                 if (r.data && r.data.confirmada === false) {
-                    UI.alerta(
+                    aviso(
                         'warning',
                         r.message || 'Venta creada, pero el inventario no se aplicó.',
                         r.data.advertencia || null
                     );
                 } else {
-                    UI.alerta('success', r.message || 'Venta registrada correctamente');
+                    aviso('success', r.message || 'Venta registrada correctamente');
                 }
 
                 form.reset();
                 form.classList.remove('was-validated');
                 await cargar();
             } catch (error) {
-                UI.alerta('danger', error.message);
+                aviso('danger', error.message);
             } finally {
                 if (btn) {
                     btn.disabled = false;
@@ -425,14 +490,13 @@
     }
 
     function codigoPago(valor) {
-        const v = String(valor || '').toLowerCase();
+        const codigo = String(valor || '').toUpperCase();
+        const permitidos = [
+            'EFECTIVO', 'TARJETA_DEBITO', 'TARJETA_CREDITO', 'TRANSFERENCIA',
+            'NEQUI', 'DAVIPLATA', 'BRE_B', 'OTROS'
+        ];
 
-        if (v.indexOf('debito') >= 0) return 'TARJETA_DEBITO';
-        if (v.indexOf('credito') >= 0) return 'TARJETA_CREDITO';
-        if (v.indexOf('transfer') >= 0) return 'TRANSFERENCIA';
-        if (v.indexOf('nequi') >= 0 || v.indexOf('daviplata') >= 0) return 'NEQUI';
-        if (v.indexOf('efectivo') >= 0) return 'EFECTIVO';
-        return 'OTROS';
+        return permitidos.indexOf(codigo) >= 0 ? codigo : 'EFECTIVO';
     }
 
     //---------------------------------------------------------//
@@ -451,10 +515,10 @@
 
             try {
                 const r = await API.post('/api/ventas', { action: 'confirmar', id_venta: id });
-                UI.alerta('success', r.message || 'Venta confirmada correctamente');
+                aviso('success', r.message || 'Venta confirmada correctamente');
                 await cargar();
             } catch (error) {
-                UI.alerta('danger', error.message);
+                aviso('danger', error.message);
                 boton.disabled = false;
             }
         });
@@ -502,7 +566,7 @@
                 'detalle-id': '#' + v.id_venta,
                 'detalle-fecha': v.fecha_venta ? UI.fecha(v.fecha_venta) : '—',
                 'detalle-estado': info.texto,
-                'detalle-vendedor': '—',
+                'detalle-vendedor': v.creado_por ? 'Usuario #' + v.creado_por : '—',
                 'detalle-cliente': nombreCliente(v),
                 'detalle-documento': cliente.numero_documento || '—',
                 'detalle-telefono': cliente.telefono || '—',
@@ -534,31 +598,63 @@
         const modal = $('modal-factura');
         if (!modal) return;
 
-        modal.addEventListener('show.bs.modal', function (evento) {
+        modal.addEventListener('show.bs.modal', async function (evento) {
             const boton = evento.relatedTarget;
             if (!boton) return;
 
-            const v = porId(boton.dataset.id);
-            if (!v) return;
+            const v = porId(boton.dataset.id) || {};
+            let ticket = null;
 
-            const cliente = v.clientes || {};
-            const info = estadoInfo(v.estado_pedido);
+            try {
+                const r = await API.get('/api/ventas', {
+                    query: { action: 'ticket', id_venta: boton.dataset.id }
+                });
+                ticket = r.data;
+            } catch (error) {
+                aviso('danger', 'No se pudo cargar el ticket: ' + error.message);
+            }
 
+            if (!ticket) {
+                ticket = {
+                    negocio: {},
+                    numero_pedido: '#' + boton.dataset.id,
+                    fecha_venta: v.fecha_venta,
+                    estado_pedido: v.estado_pedido,
+                    cliente: v.clientes || {},
+                    cajero: {},
+                    items: v.detalles || [],
+                    pagos: v.pagos || [],
+                    forma_pago: v.forma_pago,
+                    subtotal: v.subtotal,
+                    descuento: v.descuento,
+                    impuesto: v.impuesto,
+                    total: v.total,
+                    tipo_servicio: v.tipo_servicio,
+                    direccion_entrega: v.direccion_entrega
+                };
+            }
+
+            const negocio = ticket.negocio || {};
+            const cliente = ticket.cliente || {};
             const campos = {
-                'factura-numero': 'FAC-' + v.id_venta,
-                'factura-fecha': v.fecha_venta ? UI.fecha(v.fecha_venta) : '—',
-                'factura-cliente': nombreCliente(v),
+                'factura-negocio': negocio.nombre || 'Noventra',
+                'factura-nit': negocio.nit ? 'NIT ' + negocio.nit : '—',
+                'factura-direccion-negocio': negocio.direccion || '—',
+                'factura-telefono-negocio': negocio.telefono || '—',
+                'factura-numero': ticket.numero_pedido || '—',
+                'factura-fecha': ticket.fecha_venta ? UI.fecha(ticket.fecha_venta) : '—',
+                'factura-cliente': cliente.nombre_cliente || 'Consumidor final',
                 'factura-documento': cliente.numero_documento || '—',
-                'factura-telefono': cliente.telefono || '—',
-                'factura-email': cliente.correo || '—',
-                'factura-pago': textoPago(v),
-                'factura-vendedor': '—',
-                'factura-entrega': v.tipo_servicio || '—',
-                'factura-direccion': v.direccion_entrega || '—',
-                'factura-subtotal': pesos(v.subtotal),
-                'factura-descuento': pesos(v.descuento),
-                'factura-iva': pesos(v.impuesto),
-                'factura-total': pesos(v.total)
+                'factura-telefono-cliente': cliente.telefono || (v.clientes && v.clientes.telefono) || '—',
+                'factura-email': cliente.correo || (v.clientes && v.clientes.correo) || '—',
+                'factura-pago': textoPago(ticket),
+                'factura-vendedor': (ticket.cajero && ticket.cajero.nombre) || (v.creado_por ? 'Usuario #' + v.creado_por : '—'),
+                'factura-entrega': ticket.tipo_servicio || '—',
+                'factura-direccion': ticket.direccion_entrega || '—',
+                'factura-subtotal': pesos(ticket.subtotal),
+                'factura-descuento': pesos(ticket.descuento),
+                'factura-iva': pesos(ticket.impuesto),
+                'factura-total': pesos(ticket.total)
             };
 
             Object.keys(campos).forEach(function (id) {
@@ -568,12 +664,24 @@
 
             const badge = $('factura-estado');
             if (badge) {
+                const info = estadoInfo(ticket.estado_pedido);
                 badge.textContent = info.texto;
                 badge.className = 'badge ' + info.clase;
             }
 
             const cuerpo = $('factura-items');
-            if (cuerpo) cuerpo.innerHTML = itemsHtml(v);
+            if (cuerpo) {
+                cuerpo.innerHTML = Array.isArray(ticket.items) && ticket.items.length && ticket.items[0].nombre
+                    ? ticket.items.map(function (linea) {
+                        return '<tr>'
+                            + '<td>' + esc(linea.nombre) + ' x' + (Number(linea.cantidad) || 0)
+                            + (linea.observaciones ? '<div class="small text-muted">' + esc(linea.observaciones) + '</div>' : '')
+                            + '</td>'
+                            + '<td class="text-end fw-semibold text-nowrap">' + pesos(linea.total) + '</td>'
+                            + '</tr>';
+                    }).join('')
+                    : itemsHtml(v);
+            }
         });
 
         const imprimir = $('btn-imprimir-factura');
@@ -586,7 +694,7 @@
         const enviarDian = $('btn-enviar-dian');
         if (enviarDian) {
             enviarDian.addEventListener('click', function () {
-                UI.alerta('info', 'El envío a la DIAN requiere un servicio de facturación electrónica externo.');
+                aviso('info', 'El envío a la DIAN requiere un servicio de facturación electrónica externo.');
             });
         }
     }
@@ -625,18 +733,19 @@
             }
 
             try {
+                const motivo = (form.elements.motivo.value || '').trim() || 'Anulada desde el listado de ventas';
                 const r = await API.post('/api/ventas', {
                     action: 'cancelar',
                     id_venta: id,
-                    motivo: 'Anulada desde el listado de ventas'
+                    motivo: motivo
                 });
 
-                UI.alerta('success', r.message || 'Venta anulada correctamente');
+                aviso('success', r.message || 'Venta anulada correctamente');
                 const instancia = bootstrap.Modal.getInstance(modal);
                 if (instancia) instancia.hide();
                 await cargar();
             } catch (error) {
-                UI.alerta('danger', error.message);
+                aviso('danger', error.message);
             } finally {
                 if (btn) {
                     btn.disabled = false;
@@ -659,7 +768,7 @@
 
         try {
             const resultados = await Promise.all([
-                API.get('/api/ventas'),
+                API.get('/api/ventas', { query: filtrosBackend() }),
                 API.get('/api/productos').catch(function () { return { data: [] }; }),
                 API.get('/api/clientes').catch(function () { return { data: [] }; })
             ]);
@@ -675,7 +784,7 @@
                 );
             }
             actualizarMetricas();
-            UI.alerta('danger', 'Error al cargar ventas: ' + error.message);
+            aviso('danger', 'Error al cargar ventas: ' + error.message);
             return;
         }
 
@@ -687,6 +796,7 @@
     //---------------------------------------------------------//
     Layout.ready.then(async function () {
         conectarBuscador();
+        conectarFiltros();
         conectarFormulario();
         conectarAcciones();
         conectarDetalle();

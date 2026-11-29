@@ -2,19 +2,22 @@
 	"name": "api_inventaary",
 	"version": "0.0.0",
 	"private": true,
+	"type": "module",
 	"scripts": {
 		"deploy": "wrangler deploy",
 		"dev": "wrangler dev",
 		"start": "wrangler dev",
-		"test": "vitest"
+		"test": "node node_modules/vitest/vitest.mjs run"
 	},
 	"devDependencies": {
 		"@cloudflare/vitest-pool-workers": "^0.22.0",
-		"vitest": "~5.0.1",
+		"vitest": "~4.1.12",
 		"wrangler": "^4.136.1"
 	},
 	"dependencies": {
 		"@mistralai/mistralai": "^2.7.0",
-		"@supabase/supabase-js": "^2.116.0"
+		"@supabase/supabase-js": "^2.116.0",
+		"jspdf": "^4.2.1",
+		"xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
 	}
 }
