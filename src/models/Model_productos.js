@@ -67,9 +67,54 @@ export class Producto
             data = reintento.data || [];
         }
 
-        return (data || [])
+        const productos = (data || [])
             .filter((fila) => !fila.fecha_eliminacion)
             .map(normalizarProducto);
+
+        return await this.enriquecerStockPreparable(productos);
+    }
+
+    async enriquecerStockPreparable(productos)
+    {
+        const candidatos = (productos || []).filter((p) => !(p.controla_stock_terminado === true || p.tipo_producto === "ELABORADO"));
+        if (!candidatos.length) return productos;
+
+        const ids = candidatos.map((p) => p.id_producto);
+        const { data, error } = await this.db.db
+            .from("detalle_producto")
+            .select("id_producto,id_articulo,cantidad_requerida,porcentaje_merma,articulos(stock_actual,activo,fecha_eliminacion)")
+            .in("id_producto", ids)
+            .is("fecha_eliminacion", null);
+
+        if (error || !data) return productos;
+
+        const porProducto = new Map();
+        for (const linea of data)
+        {
+            if (!porProducto.has(linea.id_producto)) porProducto.set(linea.id_producto, []);
+            porProducto.get(linea.id_producto).push(linea);
+        }
+
+        return productos.map((p) =>
+        {
+            if (p.controla_stock_terminado === true || p.tipo_producto === "ELABORADO") return p;
+            const receta = porProducto.get(p.id_producto);
+            if (!receta || !receta.length) return { ...p, stock_preparable: null };
+
+            let minimo = Infinity;
+            for (const linea of receta)
+            {
+                const art = linea.articulos;
+                if (!art || art.fecha_eliminacion || art.activo === false) { minimo = 0; break; }
+                const merma = Number(linea.porcentaje_merma) || 0;
+                const requerida = (Number(linea.cantidad_requerida) || 0) * (1 + merma / 100);
+                if (!(requerida > 0)) { minimo = 0; break; }
+                const posible = Math.floor((Number(art.stock_actual) || 0) / requerida);
+                if (posible < minimo) minimo = posible;
+            }
+
+            return { ...p, stock_preparable: Number.isFinite(minimo) ? Math.max(0, minimo) : 0 };
+        });
     }
 
     //------------------------------

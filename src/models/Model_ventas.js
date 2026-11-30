@@ -735,13 +735,48 @@ export class Venta
             return { items: [], total: 0, pagina, limite };
         }
 
-        const productos = (data || [])
-            .filter((fila) => fila.activo !== false && fila.disponible !== false)
-            .map((fila) => ({
-                ...fila,
-                agotado: Number(fila.stock_actual) <= 0
-                    && (fila.controla_stock_terminado === true || fila.tipo_producto === "ELABORADO")
-            }));
+        const base = (data || []).filter((fila) => fila.activo !== false && fila.disponible !== false);
+        const ids = base.filter((f) => !(f.controla_stock_terminado === true || f.tipo_producto === "ELABORADO")).map((f) => f.id_producto);
+        let recetaPorProducto = new Map();
+        if (ids.length)
+        {
+            const { data: recetas } = await this.db.db
+                .from("detalle_producto")
+                .select("id_producto,id_articulo,cantidad_requerida,porcentaje_merma,articulos(stock_actual,activo,fecha_eliminacion)")
+                .in("id_producto", ids)
+                .is("fecha_eliminacion", null);
+            for (const linea of (recetas || []))
+            {
+                if (!recetaPorProducto.has(linea.id_producto)) recetaPorProducto.set(linea.id_producto, []);
+                recetaPorProducto.get(linea.id_producto).push(linea);
+            }
+        }
+
+        const productos = base.map((fila) => {
+            const controla = fila.controla_stock_terminado === true || fila.tipo_producto === "ELABORADO";
+            let stock_preparable = null;
+            if (!controla)
+            {
+                const receta = recetaPorProducto.get(fila.id_producto);
+                if (receta && receta.length)
+                {
+                    let minimo = Infinity;
+                    for (const linea of receta)
+                    {
+                        const art = linea.articulos;
+                        if (!art || art.fecha_eliminacion || art.activo === false) { minimo = 0; break; }
+                        const merma = Number(linea.porcentaje_merma) || 0;
+                        const req = (Number(linea.cantidad_requerida) || 0) * (1 + merma / 100);
+                        if (!(req > 0)) { minimo = 0; break; }
+                        const posible = Math.floor((Number(art.stock_actual) || 0) / req);
+                        if (posible < minimo) minimo = posible;
+                    }
+                    stock_preparable = Number.isFinite(minimo) ? Math.max(0, minimo) : 0;
+                }
+            }
+            const agotado = controla ? Number(fila.stock_actual) <= 0 : stock_preparable !== null ? stock_preparable <= 0 : false;
+            return { ...fila, stock_preparable, agotado };
+        });
 
         return {
             items: productos.slice(inicio, inicio + limite),

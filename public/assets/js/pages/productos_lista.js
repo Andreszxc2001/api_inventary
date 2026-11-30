@@ -46,14 +46,19 @@
 		return p.controla_stock_terminado === true || p.tipo_producto === 'ELABORADO';
 	}
 
+	function stockMostrado(p) {
+		if (controlaStock(p)) return Number(p.stock_actual) || 0;
+		if (p.stock_preparable === null || p.stock_preparable === undefined) return null;
+		return Number(p.stock_preparable) || 0;
+	}
+
 	function estadoProducto(p) {
 		if (p.activo === false || p.disponible === false) return 'inactivo';
-		if (!controlaStock(p)) return 'activo';
-
-		const stock = Number(p.stock_actual) || 0;
+		const stock = stockMostrado(p);
+		if (stock === null) return 'activo';
 		const minimo = Number(p.stock_minimo) || 0;
 		if (stock <= 0) return 'agotado';
-		if (stock <= minimo) return 'stock_bajo';
+		if (controlaStock(p) && stock <= minimo) return 'stock_bajo';
 		return 'activo';
 	}
 
@@ -195,7 +200,7 @@
 		const tipo = esc(p.tipo_producto || 'PREPARADO');
 		const descripcion = esc(p.descripcion || '');
 		const precioVenta = Number(p.precio_venta) || 0;
-		const stock = Number(p.stock_actual) || 0;
+		const stock = stockMostrado(p);
 		const costo = Number(p.costo_preparacion) || 0;
 		const fecha = p.fecha_actualizacion || p.fecha_creacion;
 		const fechaTxt = fecha
@@ -211,7 +216,7 @@
 			+ '<td><span class="badge bg-primary-light text-primary">' + esc(nombreCategoria(p)) + '</span></td>'
 			+ '<td class="d-none d-lg-table-cell text-nowrap">' + pesos(costo) + '</td>'
 			+ '<td class="fw-semibold text-nowrap">' + pesos(precioVenta) + '</td>'
-			+ '<td class="d-none d-xl-table-cell text-center">' + (controlaStock(p) ? nf.format(stock) : '—') + '</td>'
+			+ '<td class="d-none d-xl-table-cell text-center">' + (stockMostrado(p) === null ? '—' : nf.format(stockMostrado(p))) + '</td>'
 			+ '<td>' + badgeEstado(p) + '</td>'
 			+ '<td class="text-center table-actions-nowrap">'
 			+ '  <div class="btn-group btn-group-sm" role="group">'
